@@ -1,0 +1,21 @@
+# allow-list: everything is ignored unless a line below names it
+*
+!*/
+!/.gitignore
+!/LICENSE
+!/NOTICE
+!/COMMERCIAL.md
+!/README.md
+!/README.ko.md
+!/THIRD_PARTY_NOTICES
+!/pyproject.toml
+!/atparser/**/*.py
+!/src/atocr/*.py
+!/native_rs/*/Cargo.toml
+!/native_rs/*/Cargo.lock
+!/native_rs/*/pyproject.toml
+!/native_rs/*/src/**/*.rs
+!/tools/mk_recache.py
+!/tools/build.sh
+!/tests/**/*.py
+__pycache__/

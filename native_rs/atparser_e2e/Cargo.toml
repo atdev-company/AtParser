@@ -1,0 +1,50 @@
+[package]
+name = "atparser_e2e"
+version = "0.1.0"
+edition = "2021"
+license = "PolyForm-Noncommercial-1.0.0"
+publish = false
+authors = ["주식회사 앳데브 (ATDEV) (https://www.atdev.co.kr)"]
+
+[lib]
+name = "atparser_e2e"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.27", features = ["abi3-py39", "extension-module"] }
+roxmltree = "0.20"
+miniz_oxide = "0.8"
+crc32fast = "1"
+zlib-rs = { version = "0.6", default-features = false, features = ["rust-allocator", "std"] }
+memchr = "2"
+encoding_rs = "0.8"
+regex = { version = "1", default-features = false, features = ["std", "unicode-case", "unicode-gencat", "perf"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "unwind"
+strip = true
+
+[profile.fast]
+inherits = "release"
+opt-level = 1
+lto = false
+codegen-units = 16
+incremental = true
+
+[profile.prof]
+inherits = "release"
+strip = false
+lto = false
+codegen-units = 16
+opt-level = 3
+debug = 1
+
+[profile.opt3]
+inherits = "release"
+opt-level = 3
+lto = false
+codegen-units = 16
+incremental = true

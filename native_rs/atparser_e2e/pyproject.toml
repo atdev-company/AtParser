@@ -1,0 +1,15 @@
+[build-system]
+requires = ["maturin>=1.5,<2"]
+build-backend = "maturin"
+
+[project]
+name = "atparser-e2e"
+version = "0.1.0"
+description = "Native part of atparser (PyO3, abi3)"
+requires-python = ">=3.9"
+license = { text = "PolyForm-Noncommercial-1.0.0" }
+authors = [{ name = "주식회사 앳데브 (ATDEV)", email = "atdev@atdev.co.kr" }]
+
+[tool.maturin]
+module-name = "atparser_e2e"
+features = ["pyo3/extension-module"]
