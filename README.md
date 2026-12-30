@@ -10,13 +10,13 @@ One function, no GPU, <b>2.4 ms</b> per file on average.</p>
   <img src="assets/hero-en.png" width="100%" alt="Mean structure score against mean CPU time for 15 parsers that read two or more formats. AtParser scores 97.4 at 2.4 ms over 20 formats. Pandoc scores 89.4 at 26 ms over 10 formats, Kreuzberg 64.9 at 3.4 ms over 17.">
 </picture>
 
-<sub>Structure scores and speed without OCR, our own measurements, December 2026. Accuracy: highest mean score, first in 17 of 20 formats and level in 2 more. Speed: compared with the parsers that read two or more formats. On average AtParser is the fastest of those with three or more. A few tools for one or two formats are quicker there, such as unhwp for HWP. [All numbers](#benchmarks)</sub>
+<sub>Structure scores and speed without OCR, our own measurements, December 2026. Accuracy: highest mean score, first or joint first in 19 of 20 formats. Speed: compared with the parsers that read two or more formats. On average AtParser is the fastest of those with three or more. A few tools for one or two formats are quicker there, such as unhwp for HWP. [All numbers](#benchmarks)</sub>
 
 > **Scans and pictures too?** Pair it with **[AtOCR](https://github.com/atdev-company/AtOCR)**, our open 0.85B OCR model (Apache 2.0). AtParser reads what the file contains, AtOCR reads what is only visible, and AtParser joins both into one Markdown document. [How to combine them](#atparser--atocr)
 
 <table>
 <tr>
-<td width="25%" valign="top"><b>Most accurate</b><br><br><b>97.4</b> on average over 20 formats, first in 17 and level in 2 more. On real files <b>81.7</b>, first in 19 of 20</td>
+<td width="25%" valign="top"><b>Most accurate</b><br><br><b>97.4</b> on average over 20 formats, first or joint first in 19 of 20. On real files <b>81.7</b>, first in 19 of 20</td>
 <td width="25%" valign="top"><b>Tables stay tables</b><br><br>Merged cells and multi-row headers survive. XLSX <b>99.9</b>, next best 87.0. PPT <b>98.1</b>, next best 74.1</td>
 <td width="25%" valign="top"><b>Reads Korean HWP files</b><br><br>HWP <b>98.6</b> and HWPX <b>99.1</b>, without Hancom Office. On real government files <b>83</b>, next best 52</td>
 <td width="25%" valign="top"><b>Fastest where it counts</b><br><br><b>Fastest in 14 of 20</b> formats among multi-format parsers. Excel <b>1.9 ms</b>, Word 3.1 ms, PDF 7.1 ms of CPU time</td>
