@@ -1,28 +1,33 @@
-<h1 align="center">AtParser</h1>
+<h1 align="center">The most accurate parser for 20 file formats,<br>and the fastest in 14</h1>
 
-<p align="center"><b>20 document formats to clean Markdown, built for RAG.</b><br>
-Word, Excel, PowerPoint, PDF, HWP, mail and web pages. One function, no GPU, milliseconds per file.</p>
+<p align="center"><b>AtParser</b> turns Word, Excel, PowerPoint, PDF, HWP, mail and web pages into clean Markdown, built for RAG.<br>
+One function, no GPU, <b>2.4 ms</b> per file on average.</p>
 
-<p align="center"><b>English</b> · <a href="README.ko.md">한국어</a> · <a href="#quick-start">Quick start</a> · <a href="#atparser--atocr">With AtOCR</a> · <a href="#benchmarks">Benchmarks</a> · <a href="#licence">Licence</a></p>
+<p align="center"><b>English</b> · <a href="README.ko.md">한국어</a> · <a href="#quick-start">Quick start</a> · <a href="#built-for-rag">RAG</a> · <a href="#atparser--atocr">With AtOCR</a> · <a href="#benchmarks">Benchmarks</a> · <a href="#evaluation-data">Evaluation data</a> · <a href="#licence">Licence</a></p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-en-dark.png">
+  <img src="assets/hero-en.png" width="100%" alt="Mean structure score against mean CPU time for 15 parsers that read two or more formats. AtParser scores 97.4 at 2.4 ms over 20 formats. Pandoc scores 89.4 at 26 ms over 10 formats, Kreuzberg 64.9 at 3.4 ms over 17.">
+</picture>
+
+<sub>Structure scores and speed without OCR, our own measurements, December 2026. Accuracy: highest mean score, first in 17 of 20 formats and level in 2 more. Speed: compared with the parsers that read two or more formats. On average AtParser is the fastest of those with three or more. A few tools for one or two formats are quicker there, such as unhwp for HWP. [All numbers](#benchmarks)</sub>
 
 > **Scans and pictures too?** Pair it with **[AtOCR](https://github.com/atdev-company/AtOCR)**, our open 0.85B OCR model (Apache 2.0). AtParser reads what the file contains, AtOCR reads what is only visible, and AtParser joins both into one Markdown document. [How to combine them](#atparser--atocr)
 
 <table>
 <tr>
-<td width="25%" valign="top"><b>1. Best structure in our test</b><br><br><b>1st in 17 of 20</b> formats and level in 2 more, against 20+ open-source parsers</td>
-<td width="25%" valign="top"><b>2. Tables stay tables</b><br><br>Merged cells and multi-row headers survive. XLSX <b>99.9</b>, next best 87.0. PPT <b>98.1</b>, next best 74.1</td>
-<td width="25%" valign="top"><b>3. Reads Korean HWP files</b><br><br>HWP <b>98.6</b> and HWPX <b>99.1</b>, without Hancom Office. On real government files <b>83</b>, next best 52</td>
-<td width="25%" valign="top"><b>4. Fast</b><br><br><b>Fastest in 15 of 20</b> formats. An Excel file takes <b>1.8 ms</b>, a Word file 3 ms of CPU time</td>
+<td width="25%" valign="top"><b>Most accurate</b><br><br><b>97.4</b> on average over 20 formats, first in 17 and level in 2 more. On real files <b>81.7</b>, first in 19 of 20</td>
+<td width="25%" valign="top"><b>Tables stay tables</b><br><br>Merged cells and multi-row headers survive. XLSX <b>99.9</b>, next best 87.0. PPT <b>98.1</b>, next best 74.1</td>
+<td width="25%" valign="top"><b>Reads Korean HWP files</b><br><br>HWP <b>98.6</b> and HWPX <b>99.1</b>, without Hancom Office. On real government files <b>83</b>, next best 52</td>
+<td width="25%" valign="top"><b>Fastest where it counts</b><br><br><b>Fastest in 14 of 20</b> formats among multi-format parsers. Excel <b>1.9 ms</b>, Word 3.1 ms, PDF 7.1 ms of CPU time</td>
 </tr>
 <tr>
-<td width="25%" valign="top"><b>5. Made for RAG</b><br><br>First or level in <b>17 of 19</b> formats when the search hit must have the right heading, table row and list</td>
-<td width="25%" valign="top"><b>6. No GPU needed</b><br><br>Runs on a plain CPU. A Rust core does the heavy work, Python stays the interface</td>
-<td width="25%" valign="top"><b>7. Grows with OCR</b><br><br>Add <a href="https://github.com/atdev-company/AtOCR">AtOCR</a> and PDF structure goes from 64.6 to <b>89.0</b>, scans included</td>
-<td width="25%" valign="top"><b>8. Free for noncommercial use</b><br><br>Source is open to read, change and share. <a href="COMMERCIAL.md">Commercial use needs a paid licence</a></td>
+<td width="25%" valign="top"><b>Made for RAG</b><br><br>First or level in <b>17 of 19</b> formats when the search hit must have the right heading, table row and list</td>
+<td width="25%" valign="top"><b>No GPU needed</b><br><br>Runs on a plain CPU. A Rust core does the heavy work, Python stays the interface</td>
+<td width="25%" valign="top"><b>Grows with OCR</b><br><br>Add <a href="https://github.com/atdev-company/AtOCR">AtOCR</a> and PDF structure goes from 64.6 to <b>89.0</b>, scans included</td>
+<td width="25%" valign="top"><b>Free for noncommercial use</b><br><br>Source is open to read, change and share. <a href="COMMERCIAL.md">Commercial use needs a paid licence</a></td>
 </tr>
 </table>
-
-<sub>All numbers are our own measurements, December 2026, mostly on documents we made ourselves. Details and the formats where others are ahead: [Benchmarks](#benchmarks).</sub>
 
 ## Supported formats
 
@@ -60,9 +65,38 @@ Prepared by the Example Team.
 
 The real output also holds short `<!-- document: ... -->` marks under the section headings. They name the document, so that a chunk cut out for search still says where it comes from. Turn them off with `--context-marks off`.
 
+## Built for RAG
+
+| Problem in RAG | What AtParser does |
+|---|---|
+| A chunk does not say which document it is from | A short mark under every heading names the document, its issuer and date |
+| Numbers lose their row and column | Tables keep `rowspan`, `colspan` and multi-row headers, so a cell can be found with its labels |
+| Every format needs its own cleaning code | All 20 formats come out in the same Markdown: one chunker, one pipeline |
+| Section titles are only bold text | The heading tree is rebuilt from styles, numbering and layout, not from font size alone |
+| Filters and citations need facts about the file | JSON with title, authors, dates, language, page count, outline, page headers and footers |
+| Citations need a page | `--page-md` also writes Markdown with page marks |
+| Tokens cost money | Tables without merged cells become short pipe tables |
+
+<details>
+<summary><b>Metadata example</b></summary>
+
+```json
+{
+  "title": "2025 Annual Report", "authors": ["Kim Minsu"], "language": "ko-KR",
+  "created": "2025-03-02T09:15:00Z", "modified": "2025-03-10T18:40:00Z", "page_count": 24,
+  "structure": {"n_headings": 37, "heading_levels": {"1": 6, "2": 31}, "outline": ["Overview", "Results", "Outlook"],
+                "n_tables": 12, "n_images": 9, "n_formulas": 0, "has_toc": true},
+  "page_header": ["2025 Annual Report"], "page_footer": ["ACME Corp."]
+}
+```
+
+Only values that the file really states are filled in. Nothing is guessed.
+
+</details>
+
 ## Quick start
 
-Python 3.12 and a Rust toolchain on Linux.
+Linux and Python 3.12. The fast core needs Rust 1.82 or newer ([rustup.rs](https://rustup.rs)). `tools/build.sh` takes about 10 to 15 minutes and prints many harmless warnings. Without Rust, skip that line: the result is the same, only slower.
 
 ```sh
 git clone https://github.com/atdev-company/AtParser && cd AtParser
@@ -81,7 +115,7 @@ from atparser import to_markdown
 print(to_markdown("report.docx"))
 ```
 
-The command writes a Markdown file and a JSON file into `out/`. More options: `atparser --help`. If the two Rust modules are not built, AtParser runs in pure Python, slower.
+The command writes a Markdown file and a JSON file into `out/`. More options: `atparser --help`. For English mail headers set `ATPARSER_MAIL_LABELS=auto`; the default labels are Korean. To run the tests: `pip install openpyxl python-pptx && python -m unittest discover -s tests` (about 4 minutes).
 
 ## AtParser + AtOCR
 
@@ -125,77 +159,156 @@ from atparser import to_markdown
 print(to_markdown("report.pdf", mode="page_hybrid", model="atocr-model"))
 ```
 
-You need an NVIDIA GPU for a comfortable speed. The first start takes two to three minutes, because vLLM prepares the model. The parser brings its own small runner (`src/atocr`, under AtParser's licence), so download only the model weights and do **not** install the `atocr` package into the same environment. If vLLM lives in another environment, point `ATPARSER_MOPD_PYTHON` to its Python. AtOCR is on [GitHub](https://github.com/atdev-company/AtOCR) and [Hugging Face](https://huggingface.co/atdev-company/AtOCR).
+You need an NVIDIA GPU, about 8 GB of disk for the packages and 1.7 GB for the model. The first run took 3 to 7 minutes in our tests, because vLLM prepares the model, and later runs about 1.5 minutes. Most of that is loading the model, so convert many files in one Python process. `ATPARSER_MOPD_GPU_MEM` sets the share of GPU memory (default 0.12). The parser brings its own small runner (`src/atocr`, under AtParser's licence), so download only the model weights and do **not** install the `atocr` package into the same environment. If vLLM lives in another environment, point `ATPARSER_MOPD_PYTHON` to its Python. AtOCR is on [GitHub](https://github.com/atdev-company/AtOCR) and [Hugging Face](https://huggingface.co/atdev-company/AtOCR).
 
 ## Benchmarks
 
-### Structure
+### Accuracy and speed, format by format
 
-How much of the text, tables, lists and headings survives. 100 is perfect. No OCR is used.
+Structure score: how much of the text, tables, lists and headings survives, 100 is perfect. Speed: CPU milliseconds per document, lower is better. No OCR in any parser.
 
-| Format | AtParser | Best other parser | |
-|---|---:|---:|---|
-| HWP | **98.6** | 91.0 | unhwp |
-| HWPX | **99.1** | 94.6 | kordoc |
-| DOCX | **98.6** | 97.5 | docling |
-| DOC | **98.7** | 96.0 | LibreOffice |
-| ODT | **99.0** | 97.2 | kordoc |
-| RTF | **99.5** | 95.9 | LibreOffice |
-| PDF | **67.9** | 63.8 | pymupdf4llm |
-| HTML | **99.9** | 94.8 | pandoc |
-| EPUB | **99.7** | 94.9 | pandoc |
-| EML | **100.0** | 94.1 | extractous |
-| MSG | **98.2** | 59.3 | Tika |
-| XLSX | **99.9** | 87.0 | mineru |
-| XLS | **99.7** | 89.1 | mineru |
-| ODS | **99.9** | 85.4 | mineru |
-| PPTX | **97.4** | 89.0 | docling |
-| PPT | **98.1** | 74.1 | LibreOffice |
-| ODP | **98.1** | 77.8 | LibreOffice |
-| Markdown | 99.9 | **100.0** | markitdown |
-| CSV | **100.0** | **100.0** | pandoc |
-| TXT | **100.0** | **100.0** | pandoc |
+| Format | Made files: AtParser | Best other | Real files: AtParser | Best other | Speed: AtParser | Fastest other (2+ formats) |
+|---|---:|---:|---:|---:|---:|---:|
+| DOCX | **98.6** | 97.5 Docling | **79.2** | 58.8 mineru | **3.15** | 5.62 Kreuzberg |
+| DOC | **98.7** | 96.0 LibreOffice | **74.9** | 53.7 LibreOffice | 2.63 | **1.98** Kreuzberg |
+| HWP | **98.6** | 91.0 unhwp | **83.4** | 63.0 kordoc | 2.93 | **1.48** unhwp |
+| HWPX | **99.1** | 94.6 kordoc | **82.8** | 58.1 kordoc | 3.36 | **1.08** unhwp |
+| ODT | **99.0** | 97.2 kordoc | 86.4 | **93.1** kordoc | **2.78** | 2.84 Kreuzberg |
+| RTF | **99.5** | 95.9 LibreOffice | **72.9** | 49.0 LibreOffice | **3.27** | 9.00 Kreuzberg |
+| PDF | **67.5** | 63.8 pymupdf4llm | **70.1** | 67.8 Docling | **7.14** | 18.09 Kreuzberg |
+| PPTX | **97.4** | 89.0 Docling | **73.8** | 61.2 mineru | **2.57** | 2.72 Kreuzberg |
+| PPT | **98.1** | 74.1 LibreOffice | **65.4** | 63.0 mineru | **1.96** | 2.06 Kreuzberg |
+| ODP | **98.1** | 77.8 LibreOffice | **84.0** | 75.3 LibreOffice | **5.88** | 43.32 Extractous |
+| XLSX | **99.9** | 87.0 MinerU | **86.8** | 60.4 kordoc | **1.85** | 2.20 Kreuzberg |
+| XLS | **96.7** | 89.1 MinerU | **84.3** | 59.7 Kreuzberg | 2.50 | **2.00** Kreuzberg |
+| ODS | **99.9** | 85.4 MinerU | **90.5** | 65.6 Kreuzberg | 2.08 | **1.96** Kreuzberg |
+| CSV | **100.0** | **100.0** Unstructured | **96.2** | 75.5 Kreuzberg | **0.62** | 1.55 Kreuzberg |
+| HTML | **99.9** | 94.8 Pandoc | **77.6** | 63.0 Docling | **3.50** | 5.24 Kreuzberg |
+| EPUB | **99.7** | 94.9 Pandoc | **82.1** | 59.4 mineru | 1.93 | **1.19** Kreuzberg |
+| EML | **100.0** | 94.1 Extractous | **91.2** | 43.5 Kreuzberg | **2.39** | 14.22 Kreuzberg |
+| MSG | **98.2** | 59.3 Tika | **80.5** | 74.4 Tika | **2.78** | 8.00 MarkItDown |
+| Markdown | 99.9 | **100.0** MarkItDown | **93.2** | 91.7 MarkItDown | **1.22** | 1.72 Kreuzberg |
+| TXT | **100.0** | **100.0** MarkItDown | **78.6** | 63.1 MarkItDown | **0.91** | 1.58 Kreuzberg |
+| **Mean** | **97.4** | | **81.7** | 65.0 | **2.4** | |
 
-<sub>We made the test documents and their answers ourselves, so try your own files too. One third of the PDF files are scans, which no parser can read without OCR. The figure for real HWP files (83 against 52) comes from Korean government press releases whose answers were transcribed by an AI model.</sub>
+- **Made files:** 1,679 documents from our own generators, so the answers are exact. One third of the PDF files are scans, which no parser can read without OCR.
+- **Real files:** 1,334 files from the web and public data portals. The scoring is stricter (seven standard measures), so all scores are lower.
+- **Speed:** median of ten documents per format, one CPU core, start-up not counted except for Tika, which starts anew for every file, and LibreOffice. The mean is the geometric mean.
+- **Tools for one format** that are faster than AtParser but keep less structure: pypdfium2 for PDF (4.4 ms) and inscriptis for HTML (2.3 ms).
+- **XLS** files with drawings need LibreOffice. With it the score rises from 96.7 to 99.7.
 
-### Speed
+### Head to head
 
-CPU milliseconds per document, returning Markdown or text. Lower is better.
+Only the formats that both parsers read. Real files for accuracy.
 
-| Format | AtParser | Fastest other parser | |
-|---|---:|---:|---|
-| HWP | 2.8 | **1.4** | unhwp |
-| HWPX | 3.3 | **1.0** | unhwp |
-| DOCX | **3.0** | 14.7 | docx2python |
-| DOC | 2.5 | **2.4** | kreuzberg |
-| ODT | **2.6** | 22.3 | odfpy |
-| RTF | **3.1** | 9.6 | kreuzberg |
-| PDF | 6.4 | **4.4** | pypdfium2 |
-| HTML | 3.1 | **2.3** | inscriptis |
-| EPUB | **2.0** | 11.9 | markitdown |
-| EML | **2.3** | 5.4 | mail-parser |
-| MSG | **2.3** | 8.0 | extract-msg |
-| XLSX | **1.8** | 3.3 | calamine |
-| XLS | **2.5** | 4.3 | calamine |
-| ODS | **2.0** | 2.8 | calamine |
-| PPTX | **2.3** | 3.1 | kreuzberg |
-| PPT | **1.8** | 2.9 | kreuzberg |
-| ODP | **6.0** | 68.7 | extractous |
-| Markdown | **1.2** | 2.3 | kreuzberg |
-| CSV | **0.6** | 1.9 | kreuzberg |
-| TXT | **0.9** | 1.8 | kreuzberg |
-
-<sub>30 December 2026, median of ten documents per format, one CPU core, start-up time not counted. In HWP, HWPX, PDF and HTML a lighter parser is faster, but AtParser keeps more of the structure.</sub>
+| Parser | Shared formats | AtParser, real files | Other parser | AtParser, ms | Other parser, ms |
+|---|---:|---:|---:|---:|---:|
+| Kreuzberg | 17 | **81.4** | 52.7 | **2.2** | 3.4 |
+| Extractous | 20 | **81.7** | 44.0 | **2.4** | 23.0 |
+| Tika | 20 | **81.7** | 45.4 | **2.5** | 2,707.3 |
+| Unstructured | 16 | **80.8** | 45.4 | **2.2** | 54.3 |
+| LibreOffice | 13 | **81.6** | 52.8 | **2.5** | 962.3 |
+| MarkItDown | 11 | **82.0** | 55.9 | **2.1** | 20.3 |
+| Pandoc | 10 | **82.7** | 61.3 | **1.9** | 26.4 |
+| Docling | 7 | **82.4** | 61.3 | **2.2** | 64.8 |
+| MinerU | 13 | **81.1** | 58.0 | – | – |
 
 ### Search
 
-How often the right passage is the first hit, when its heading, table row and list level must also be right. AtParser is first or level in 17 of 19 formats and slightly behind in Markdown and CSV. Without the document marks it is first in 14 of 19.
+Share of questions whose right passage is found, when its heading, table row and list level must also be right. 4,650 questions, the same embedding model (BGE-M3) for all.
+
+| Format | First hit: AtParser | Best other | Top five: AtParser | Best other |
+|---|---:|---:|---:|---:|
+| DOCX | **80.4** | **80.4** Docling | **98.8** | **98.8** |
+| DOC | **78.4** | 74.8 LibreOffice | **99.2** | 97.6 |
+| ODT | **78.0** | 76.4 MinerU | **99.2** | 98.8 |
+| RTF | **83.6** | 80.4 MinerU | 97.6 | **98.4** |
+| HWP | **72.4** | **72.4** unhwp | **98.0** | 93.2 |
+| HWPX | **78.0** | 76.8 kordoc | **97.6** | 96.0 |
+| PDF | **44.4** | 41.6 opendataloader-pdf | **58.8** | 56.8 |
+| HTML | **77.2** | 75.6 MinerU | 98.4 | **98.8** |
+| EPUB | **80.4** | 78.0 Extractous | **95.2** | **95.2** |
+| Markdown | 81.2 | **82.0** Docling | 97.6 | **98.0** |
+| EML | **81.6** | 75.2 Extractous | **98.4** | 97.2 |
+| MSG | **78.8** | 56.0 Tika | **96.4** | 76.4 |
+| XLSX | **84.8** | **84.8** Tika | 97.6 | **98.0** |
+| XLS | **89.2** | 82.8 Extractous | **98.8** | 94.8 |
+| ODS | **86.8** | 61.6 MinerU | **96.8** | 73.6 |
+| PPTX | **85.6** | 70.0 MinerU | **98.0** | 87.2 |
+| PPT | **89.2** | 61.6 LibreOffice | **97.6** | 78.0 |
+| ODP | **86.8** | 74.4 MinerU | **99.2** | 91.6 |
+| CSV | 96.7 | **97.3** Kreuzberg | **100.0** | **100.0** |
+
+AtParser is first or level in 17 of 19 formats at the first hit. Without the document marks it is first in 14.
+
+### With OCR: three modes, every format
+
+Documents with pictures. The answers include the text inside the pictures. `P` is `parser`, `I` is `image`, `H` is `page_hybrid`.
+
+| Format | Structure P | I | H | Picture text P | I | H | First hit P | I | H |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| DOCX | 88.6 | 95.6 | 95.6 | 4.2 | 87.9 | 92.1 | 31.9 | 49.2 | 50.6 |
+| DOC | 92.0 | 97.0 | 97.0 | 0.0 | 89.4 | 92.2 | 31.3 | 48.1 | 50.3 |
+| HWP | 89.6 | 96.7 | 96.8 | 0.0 | 88.5 | 91.8 | 29.4 | 46.5 | 48.7 |
+| HWPX | 91.7 | 96.7 | 96.8 | 0.0 | 87.9 | 91.9 | 29.1 | 46.9 | 46.1 |
+| ODT | 90.4 | 95.9 | 95.9 | 2.0 | 89.7 | 92.7 | 32.2 | 44.1 | 48.6 |
+| RTF | 91.2 | 96.7 | 97.0 | 0.0 | 87.0 | 90.7 | 31.1 | 49.5 | 50.1 |
+| PDF | 64.6 | 88.9 | 89.0 | 0.0 | 86.6 | 91.7 | 23.4 | 42.3 | 43.5 |
+| IMG | – | 85.9 | 85.9 | – | 77.3 | 77.3 | – | 57.3 | 57.3 |
+| PPTX | 91.2 | 96.4 | 96.4 | 2.5 | 87.0 | 91.2 | 40.2 | 56.4 | 58.3 |
+| PPT | 92.2 | 97.2 | 97.2 | 0.1 | 87.4 | 90.0 | 42.7 | 64.1 | 67.4 |
+| ODP | 93.2 | 97.0 | 97.0 | 2.7 | 88.0 | 90.3 | 44.7 | 60.6 | 61.5 |
+| XLSX | 95.8 | 98.8 | 98.8 | 0.9 | 86.8 | 91.1 | 38.8 | 51.3 | 50.6 |
+| XLS | 94.2 | 98.7 | 98.7 | 0.6 | 87.7 | 91.4 | 40.9 | 53.7 | 52.4 |
+| ODS | 95.3 | 98.5 | 98.5 | 1.6 | 88.0 | 92.0 | 44.7 | 53.2 | 51.8 |
+| HTML | 90.0 | 96.5 | 96.5 | 0.0 | 87.0 | 91.5 | 33.5 | 46.6 | 49.1 |
+| EPUB | 91.1 | 97.3 | 97.3 | 0.0 | 88.4 | 92.3 | 36.9 | 55.1 | 53.1 |
+| EML | 92.1 | 97.5 | 97.5 | 0.2 | 89.7 | 93.1 | 32.5 | 44.8 | 46.7 |
+| MSG | 91.9 | 95.9 | 95.9 | 0.1 | 88.4 | 91.8 | 39.0 | 53.1 | 53.5 |
+| Markdown | 89.9 | 96.4 | 96.5 | 0.0 | 87.6 | 92.8 | 33.0 | 50.4 | 50.6 |
+| CSV | 100.0 | 100.0 | 100.0 | – | – | – | 96.7 | 96.7 | 96.7 |
+| TXT | 100.0 | 100.0 | 100.0 | – | – | – | 90.8 | 90.8 | 90.8 |
+
+### Which OCR model works best inside AtParser?
+
+The same parser and merge, only the OCR model changes. 4,800 documents and 68,288 questions.
+
+| OCR model | Structure score | Right passage first | In the top five |
+|---|---:|---:|---:|
+| **AtOCR** (0.85B) | **98.7** | **57.9** | **89.0** |
+| OvisOCR3 (0.85B) | 97.6 | 56.3 | 87.4 |
+| PaddleOCR-VL (0.9B) | 97.3 | 56.0 | 86.6 |
+| MinerU2.5 (1.2B) | 96.8 | 55.5 | 85.9 |
+
+### Korean HWP files from real life
+
+Press releases of the Korean government, collected later as a separate test.
+
+| AtParser | kordoc | hwp-hwpx-parser | unhwp | LibreOffice | pyhwp | Tika |
+|---:|---:|---:|---:|---:|---:|---:|
+| **83.4** | 52.4 | 45.7 | 45.4 | 44.1 | 43.4 | 36.5 |
+
+## Evaluation data
+
+| Test | Documents | Questions | What is inside | Answers |
+|---|---:|---:|---|---|
+| Structure, made files | 1,679 | – | 20 formats, up to 90 each: reports, forms, notices, slides, sheets, mail in Korean, English, Chinese and Japanese | Exact, written by the generator |
+| Structure, real files | 1,334 | – | 20 formats, about 67 each, Korean and English: statistics, forms, manuals, papers, notices, laws, slides, mail | Written by an AI model, checked against the files, frozen |
+| Search | 1,649 | 4,650 | 19 formats: section, table, list and heading questions | Exact |
+| Three modes | 1,769 | 9,411 | The same kinds with charts, tables, screenshots and scans as pictures | Exact |
+| OCR models | 4,800 | 68,288 | Two separately made sets with pictures | Exact |
+| New real files | 140 | – | HWP and MSG collected later | Written by an AI model in two passes |
+
+- **Where the real files come from:** Common Crawl, public data portals (Korea, United Kingdom, Ireland, Canada, Australia), Zenodo, test files of open-source tools, public mail collections, public-domain books.
+- **Fairness:** test answers were never used to tune the parser. Every parser got the same files and the same clean-up of its output, and is scored only on the formats it reads. A crash or an empty output counts as zero. Exceptions on the real files: kordoc was not run on PDF, and one workbook (for five parsers) and two books (for one) were left out because their output took too long to score.
+- **Limits:** we built these tests ourselves and the made files follow our own idea of a good document, so try your own files too. MinerU has no speed figure because we did not time it.
+- **Not published:** the real files belong to their authors and some contain personal data, so we publish the results and not the files.
 
 ## Programs that are not included
 
 | Program | Needed for |
 |---|---|
-| LibreOffice | HWP 3.x, some old Office files, `page_hybrid` |
+| LibreOffice | HWP 3.x, XLS files with drawings, `page_hybrid` with Office files. If it is not on `PATH`, set `ATPARSER_SOFFICE=/path/to/soffice`. Without it, AtParser draws the pages itself, which is less exact |
 | Poppler | `image` and `page_hybrid` with PDF |
 | Chromium | `page_hybrid` with HTML and mail |
 
