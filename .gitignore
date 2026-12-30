@@ -18,4 +18,5 @@
 !/tools/mk_recache.py
 !/tools/build.sh
 !/tests/**/*.py
+!/assets/hero-*.png
 __pycache__/
