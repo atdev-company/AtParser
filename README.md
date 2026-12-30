@@ -18,7 +18,7 @@ Word, Excel, PowerPoint, PDF, HWP, mail and web pages. One function, no GPU, mil
 <td width="25%" valign="top"><b>5. Made for RAG</b><br><br>First or level in <b>17 of 19</b> formats when the search hit must have the right heading, table row and list</td>
 <td width="25%" valign="top"><b>6. No GPU needed</b><br><br>Runs on a plain CPU. A Rust core does the heavy work, Python stays the interface</td>
 <td width="25%" valign="top"><b>7. Grows with OCR</b><br><br>Add <a href="https://github.com/atdev-company/AtOCR">AtOCR</a> and PDF structure goes from 64.6 to <b>89.0</b>, scans included</td>
-<td width="25%" valign="top"><b>8. Free for noncommercial use</b><br><br>Source is open to read, change and share. <a href="COMMERCIAL.md">Business use needs a paid licence</a></td>
+<td width="25%" valign="top"><b>8. Free for noncommercial use</b><br><br>Source is open to read, change and share. <a href="COMMERCIAL.md">Commercial use needs a paid licence</a></td>
 </tr>
 </table>
 
@@ -125,7 +125,7 @@ from atparser import to_markdown
 print(to_markdown("report.pdf", mode="page_hybrid", model="atocr-model"))
 ```
 
-You need an NVIDIA GPU for a comfortable speed. The parser brings its own runner, so download only the model weights and do **not** install the `atocr` package into the same environment. If vLLM lives in another environment, point `ATPARSER_MOPD_PYTHON` to its Python. AtOCR is on [GitHub](https://github.com/atdev-company/AtOCR) and [Hugging Face](https://huggingface.co/atdev-company/AtOCR).
+You need an NVIDIA GPU for a comfortable speed. The first start takes two to three minutes, because vLLM prepares the model. The parser brings its own small runner (`src/atocr`, under AtParser's licence), so download only the model weights and do **not** install the `atocr` package into the same environment. If vLLM lives in another environment, point `ATPARSER_MOPD_PYTHON` to its Python. AtOCR is on [GitHub](https://github.com/atdev-company/AtOCR) and [Hugging Face](https://huggingface.co/atdev-company/AtOCR).
 
 ## Benchmarks
 
@@ -205,12 +205,12 @@ AtParser is **source-available** under the [PolyForm Noncommercial License 1.0.0
 
 | Who and what | Cost |
 |---|---|
-| Personal projects, study, hobby | Free |
+| Personal projects, study and hobby without commercial aim | Free |
 | Schools, public research, charities, government institutions | Free |
-| Work inside a company | [Paid licence](COMMERCIAL.md) |
+| Use for a commercial purpose, such as the business of a company | [Paid licence](COMMERCIAL.md) |
 | Part of a paid product or service | [Paid licence](COMMERCIAL.md) |
 
-[AtOCR](https://github.com/atdev-company/AtOCR) is separate and free for everyone, business included (Apache 2.0). Only the parser needs a commercial licence.
+The [AtOCR](https://github.com/atdev-company/AtOCR) model is separate and free for everyone, business included (Apache 2.0). Only the parser needs a commercial licence.
 
 **Commercial licence, trials and questions: atdev@atdev.co.kr**
 

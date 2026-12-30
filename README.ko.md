@@ -18,7 +18,7 @@
 <td width="25%" valign="top"><b>5. RAG를 위해 만들었습니다</b><br><br>제목, 표의 행, 목록까지 맞아야 정답인 검색 시험에서 <b>19개 포맷 중 17개</b> 1위 또는 공동 1위</td>
 <td width="25%" valign="top"><b>6. GPU가 필요 없습니다</b><br><br>일반 CPU에서 돌아갑니다. 무거운 일은 Rust가 하고, 파이썬으로 편하게 씁니다</td>
 <td width="25%" valign="top"><b>7. OCR로 더 강해집니다</b><br><br><a href="https://github.com/atdev-company/AtOCR">AtOCR</a>을 붙이면 스캔본이 섞인 PDF의 구조 점수가 64.6에서 <b>89.0</b>으로 오릅니다</td>
-<td width="25%" valign="top"><b>8. 비상업용은 무료</b><br><br>소스를 읽고 고치고 나눌 수 있습니다. <a href="COMMERCIAL.md">회사에서 쓰려면 유료 라이선스</a>가 필요합니다</td>
+<td width="25%" valign="top"><b>8. 비상업용은 무료</b><br><br>소스를 읽고 고치고 나눌 수 있습니다. <a href="COMMERCIAL.md">상업용은 유료 라이선스</a>가 필요합니다</td>
 </tr>
 </table>
 
@@ -125,7 +125,7 @@ from atparser import to_markdown
 print(to_markdown("report.pdf", mode="page_hybrid", model="atocr-model"))
 ```
 
-쾌적한 속도로 쓰려면 NVIDIA GPU가 필요합니다. 실행 코드는 파서에 들어 있으니 모델 가중치만 내려받으세요. 같은 환경에 `atocr` 패키지를 함께 설치하지 **마세요**. vLLM이 다른 환경에 있으면 `ATPARSER_MOPD_PYTHON`에 그 환경의 파이썬을 지정하면 됩니다. AtOCR은 [GitHub](https://github.com/atdev-company/AtOCR)와 [Hugging Face](https://huggingface.co/atdev-company/AtOCR)에 있습니다.
+쾌적한 속도로 쓰려면 NVIDIA GPU가 필요합니다. 처음 켤 때는 vLLM이 모델을 준비하느라 2~3분 걸립니다. 실행 코드(`src/atocr`, AtParser 라이선스 적용)는 파서에 들어 있으니 모델 가중치만 내려받으세요. 같은 환경에 `atocr` 패키지를 함께 설치하지 **마세요**. vLLM이 다른 환경에 있으면 `ATPARSER_MOPD_PYTHON`에 그 환경의 파이썬을 지정하면 됩니다. AtOCR은 [GitHub](https://github.com/atdev-company/AtOCR)와 [Hugging Face](https://huggingface.co/atdev-company/AtOCR)에 있습니다.
 
 ## 벤치마크
 
@@ -205,9 +205,9 @@ AtParser는 [PolyForm Noncommercial License 1.0.0](LICENSE)을 따르는 **소�
 
 | 누가, 어디에 | 비용 |
 |---|---|
-| 개인 프로젝트, 공부, 취미 | 무료 |
+| 상업 목적이 없는 개인 프로젝트, 공부, 취미 | 무료 |
 | 학교, 공공 연구기관, 자선단체, 정부 기관 | 무료 |
-| 회사 업무 | [유료 라이선스](COMMERCIAL.md) |
+| 회사 사업 등 상업 목적으로 사용 | [유료 라이선스](COMMERCIAL.md) |
 | 유료 제품이나 서비스에 포함 | [유료 라이선스](COMMERCIAL.md) |
 
 [AtOCR](https://github.com/atdev-company/AtOCR)은 별개이며 회사에서도 무료입니다(Apache 2.0). 상업용 라이선스는 파서에만 필요합니다.
