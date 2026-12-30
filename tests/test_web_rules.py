@@ -76,7 +76,7 @@ class Lists(unittest.TestCase):
                 "<p class=MsoListParagraph style='margin-left:72pt;text-indent:-18pt;mso-list:l0 level2 lfo1'>"
                 "<span style='mso-list:Ignore'>o</span>nested item</p>")
         md = conv(page(body), ".html")
-        self.assertIn("1. first item\n  - nested item", md)
+        self.assertIn("1. first item\n   - nested item", md)
 
 
 class Hidden(unittest.TestCase):

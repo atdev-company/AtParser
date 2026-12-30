@@ -1176,6 +1176,9 @@ def _convert(path, out_dir, page_md=None, fmt=None, cfg=None, log=print, trace=N
         r = _read_top(path, fmt, cfg, zev)
     if zev:
         r["warnings"] = list(r.get("warnings") or []) + ["damaged %s container salvaged: %d member(s) rebuilt / read partially; content may be incomplete" % (fmt, len(zev))]
+        if _MDO.get():  # to_markdown() returns the text alone, so the caller hears it this way
+            import warnings
+            warnings.warn("atparser: %s: %s" % (os.path.basename(path), r["warnings"][-1]), stacklevel=2)
     if r.get("passthrough"):
         import json as _json
         stem = os.path.splitext(os.path.basename(path))[0]

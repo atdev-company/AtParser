@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import shutil
+import sys
 
 from .convert import convert
 
@@ -68,8 +69,10 @@ def main():
     cfg = {k: v for k, v in (("pdf_workers", a.pdf_workers), ("table_format", a.table_format), ("context_marks", a.context_marks)) if v}
     from .convert import UnsupportedFormat
     try:
-        convert(a.input, a.out_dir, page_md=a.page_md, fmt=a.format, cfg=cfg or None, mode=a.mode, model=a.model,
-                 log=lambda s: print(json.dumps(s, ensure_ascii=False)))
+        doc, _, stats = convert(a.input, a.out_dir, page_md=a.page_md, fmt=a.format, cfg=cfg or None, mode=a.mode, model=a.model,
+                                log=lambda s: print(json.dumps(s, ensure_ascii=False)))
+        for w in dict.fromkeys(list(doc.get("warnings") or []) + list(stats.get("warnings") or []) + list(stats.get("mopd_warnings") or [])):
+            print("atparser: warning:", w, file=sys.stderr)
     except (UnsupportedFormat, ValueError, RuntimeError) as e:
         if a.debug:
             raise

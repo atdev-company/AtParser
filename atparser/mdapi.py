@@ -70,9 +70,11 @@ def to_markdown(path, fmt=None, cfg=None, use_vlm=None, *, mode="parser", model=
     finally:
         compactmd.FORM.reset(tok)
     kind = compactmd.chosen(kind, _FMT[0])
-    if kind == "html" or done and kind == "compact_tables":
+    if done and kind == "compact_tables":
         return md
-    return compactmd._images(md, compactmd._fences(md), 0) if done else compactmd.compact(md, kind == "compact", sheet)
+    if kind != "html":
+        md = compactmd._images(md, compactmd._fences(md), 0) if done else compactmd.compact(md, kind == "compact", sheet)
+    return md if _FMT[0] == "md" else compactmd.nest(md)
 
 
 def _to_markdown(path, fmt=None, cfg=None, use_vlm=None, *, mode="parser", model=None):

@@ -2,6 +2,7 @@
 import re
 from contextvars import ContextVar
 
+from .listnest import nest
 from .stdmark import INLINE, short_sources
 
 CAPTION_LIMIT = 600
@@ -100,11 +101,14 @@ def run(convert, path, out_dir, page_md, fmt, cfg, log, trace, use_vlm, mode, mo
     def compact(text, pictures, _c=globals()["compact"]):
         return _images(text, _fences(text), 0) if done else _c(text, pictures, sheet)
     short = stats.get("format") in INLINE and os.environ.get("ATPARSER_PICTURE_DATA") != "1"
-    if kind != "html" or short:
+    lists = stats.get("format") != "md"  # a Markdown file keeps the lists as its author wrote them
+    if kind != "html" or short or lists:
         def last(text, counters=None):
             if short:
                 text = short_sources(text, stats["format"], counters)
-            return compact(text, kind == "compact") if kind != "html" else text
+            if kind != "html":
+                text = compact(text, kind == "compact")
+            return nest(text) if lists else text
         for p in (os.path.join(out_dir, os.path.splitext(os.path.basename(path))[0] + ".md"), page_md):
             if p:
                 old = _text(p, kept)

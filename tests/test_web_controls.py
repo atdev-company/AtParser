@@ -812,11 +812,11 @@ class QuestionsAndLabels(unittest.TestCase):
         count = '<p style="margin-left:2em">a) on weekdays,</p><p style="margin-left:2em">b) in the morning,</p><p style="margin-left:2em">c) at night.</p>'
         self.assertEqual([x.strip() for x in self.out(count + P)], ["1. on weekdays,", "2. in the morning,", "3. at night."])
         hung = "".join('<p style="margin-left:%dpt;text-indent:-15pt">%s</p>' % (m, t) for m, t in ((45, "c.  Boards"), (90, "a.  Oak"), (90, "b.  Ash"), (45, "d.  Glue"), (90, "a.  Bone glue")))
-        self.assertEqual(self.out(hung + P), ["3. Boards", "  1. Oak", "  2. Ash", "4. Glue", "  1. Bone glue"])
+        self.assertEqual(self.out(hung + P), ["3. Boards", "   1. Oak", "   2. Ash", "4. Glue", "   1. Bone glue"])
         hung = "".join('<p style="margin-left:%dpt;text-indent:-15pt">%s</p>' % (m, t) for m, t in ((45, "1.  Boards"), (90, "a.  Oak"), (45, "2.  Glue"), (90, "a.  Bone glue"), (45, "3.  Keys"), (90, "a.  Long shed"), (90, "b.  Yard")))
-        self.assertEqual(self.out(hung + P), ["1. Boards", "  1. Oak", "2. Glue", "  1. Bone glue", "3. Keys", "  1. Long shed", "  2. Yard"])
+        self.assertEqual(self.out(hung + P), ["1. Boards", "   1. Oak", "2. Glue", "   1. Bone glue", "3. Keys", "   1. Long shed", "   2. Yard"])
         level = lambda *ts: "".join('<p style="padding-left:%dem">%s</p>' % t for t in ts)  # noqa: E731
-        self.assertEqual(self.out(level((0, "a. Boards"), (2, "a. Oak"), (0, "b. Glue"), (2, "a. Bone glue")) + P), ["1. Boards", "  1. Oak", "2. Glue", "  1. Bone glue"])
+        self.assertEqual(self.out(level((0, "a. Boards"), (2, "a. Oak"), (0, "b. Glue"), (2, "a. Bone glue")) + P), ["1. Boards", "   1. Oak", "2. Glue", "   1. Bone glue"])
         self.assertEqual(self.out(level((0, "Q. Who has the key?"), (2, "A. Morgan Reed."), (0, "Q. Where is it?"), (2, "A. In the shed.")) + P),
                          ["Q. Who has the key?", "A. Morgan Reed.", "Q. Where is it?", "A. In the shed."])
 
