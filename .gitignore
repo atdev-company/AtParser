@@ -17,6 +17,10 @@
 !/native_rs/*/src/**/*.rs
 !/tools/mk_recache.py
 !/tools/build.sh
+!/tools/pgo_profile.sh
+!/tools/pgo_train.py
+!/native_rs/pgo.profdata.xz
+!/native_rs/pgo.rustc
 !/tests/**/*.py
 !/assets/hero-*.png
 __pycache__/

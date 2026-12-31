@@ -96,11 +96,14 @@ Only values that the file really states are filled in. Nothing is guessed.
 
 ## Quick start
 
-Linux and Python 3.12. The fast core needs Rust 1.82 or newer ([rustup.rs](https://rustup.rs)). `tools/build.sh` takes about 10 to 15 minutes and prints many harmless warnings. Without Rust, skip that line: the result is the same, only slower.
+Linux and Python 3.12. The fast core needs Rust 1.82 or newer ([rustup.rs](https://rustup.rs)). `tools/build.sh` takes about 10 to 15 minutes and prints many harmless warnings. Without Rust, skip the two build lines: the result is the same, only slower.
+
+The build is optimised with the execution profile in `native_rs/` (PGO), which makes it noticeably faster. The profile holds function names and counts, and it fits only rustc 1.100.1 on x86-64 Linux; with another compiler `tools/build.sh` says so and builds without it, with the same results. `ATPARSER_PGO=0` turns it off.
 
 ```sh
 git clone https://github.com/atdev-company/AtParser && cd AtParser
 python -m venv .venv && . .venv/bin/activate
+rustup toolchain install 1.100.1 --profile minimal   # the compiler the speed profile was made with
 tools/build.sh
 pip install .
 ```

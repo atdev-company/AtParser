@@ -1,27 +1,29 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 주식회사 앳데브 (ATDEV) (https://www.atdev.co.kr)
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 use crate::tir::ir::*;
+use crate::tir::rx::FxMap;
 use crate::tir::sym::*;
 use crate::util::{Bail, R};
 use crate::val::V;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 pub struct VConv<'a> {
     pub ir: &'a mut Ir,
-    memo: HashMap<usize, Val>,
-    keys: HashMap<&'static str, Sym>,
+    /// lists and dicts met before, kept only for those that have more than one owner
+    memo: FxMap<usize, Val>,
+    /// the few key names, found by the address of their literal
+    keys: Vec<(*const u8, usize, Sym)>,
 }
 impl<'a> VConv<'a> {
     pub fn new(ir: &'a mut Ir) -> VConv<'a> {
-        VConv { ir, memo: HashMap::new(), keys: HashMap::new() }
+        VConv { ir, memo: FxMap::default(), keys: Vec::new() }
     }
     fn key(&mut self, k: &'static str) -> Sym {
-        if let Some(s) = self.keys.get(k) {
-            return *s;
+        if let Some(e) = self.keys.iter().find(|e| e.0 == k.as_ptr() && e.1 == k.len()) {
+            return e.2;
         }
         let s = sym(k);
-        self.keys.insert(k, s);
+        self.keys.push((k.as_ptr(), k.len(), s));
         s
     }
     pub fn val(&mut self, v: &V) -> R<Val> {
@@ -39,12 +41,15 @@ impl<'a> VConv<'a> {
                 Val::Tuple(Rc::new(o))
             }
             V::List(l) => {
-                let p = Rc::as_ptr(l) as usize;
-                if let Some(x) = self.memo.get(&p) {
+                // one owner: the value can be reached in one way only, so it cannot come again
+                let p = (Rc::strong_count(l) > 1).then(|| Rc::as_ptr(l) as usize);
+                if let Some(x) = p.and_then(|p| self.memo.get(&p)) {
                     return Ok(x.clone());
                 }
                 let id = self.ir.new_list(vec![]);
-                self.memo.insert(p, Val::List(id));
+                if let Some(p) = p {
+                    self.memo.insert(p, Val::List(id));
+                }
                 let src = l.borrow();
                 let mut o = Vec::with_capacity(src.len());
                 for x in src.iter() {
@@ -54,12 +59,14 @@ impl<'a> VConv<'a> {
                 Val::List(id)
             }
             V::Dict(d) => {
-                let p = Rc::as_ptr(d) as usize;
-                if let Some(x) = self.memo.get(&p) {
+                let p = (Rc::strong_count(d) > 1).then(|| Rc::as_ptr(d) as usize);
+                if let Some(x) = p.and_then(|p| self.memo.get(&p)) {
                     return Ok(x.clone());
                 }
                 let id = self.ir.new_node(vec![]);
-                self.memo.insert(p, Val::Node(id));
+                if let Some(p) = p {
+                    self.memo.insert(p, Val::Node(id));
+                }
                 let src = d.borrow();
                 let mut o = Vec::with_capacity(src.len());
                 for (k, x) in src.iter() {

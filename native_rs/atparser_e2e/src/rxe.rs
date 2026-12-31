@@ -42,7 +42,7 @@ pub struct Rx {
     multi: bool,
     names: Vec<(String, usize)>,
     anchored: bool,
-    first: Option<Node>,
+    pre: Option<Box<Pre>>,
     plus: bool,
     pat: String,
 }
@@ -91,9 +91,17 @@ pub fn is_digit_re(c: char) -> bool {
     }
     unitab::is_nd(c)
 }
+/// kana, CJK ideographs, Hangul syllables: letters without a second case
+#[inline]
+fn caseless(c: char) -> bool {
+    matches!(c as u32, 0x3040..=0x30ff | 0x4e00..=0x9fff | 0xac00..=0xd7a3)
+}
 fn fold(c: char) -> char {
     if c.is_ascii() {
         return c.to_ascii_lowercase();
+    }
+    if caseless(c) {
+        return c;
     }
     let mut l = c.to_lowercase();
     match (l.next(), l.next()) {
@@ -105,6 +113,9 @@ fn upper1(c: char) -> char {
     if c.is_ascii() {
         return c.to_ascii_uppercase();
     }
+    if caseless(c) {
+        return c;
+    }
     let mut l = c.to_uppercase();
     match (l.next(), l.next()) {
         (Some(x), None) => x,
@@ -115,10 +126,36 @@ fn exotic(c: char) -> bool {
     matches!(c, '\u{17f}' | '\u{212a}' | '\u{131}' | '\u{130}')
 }
 
-fn first_of(n: &Node, ic: bool) -> Option<Node> {
-    match n {
-        Node::Lit(c) => Some(Node::Lit(*c)),
-        Node::Set(st) => Some(Node::Set(Set { neg: st.neg, items: st.items.iter().map(|i| match i {
+/// The characters a match can begin with, for a pattern that cannot match the empty string: a place that starts
+/// with any other character is not worth a backtracking attempt.
+#[derive(Debug)]
+struct Pre {
+    ascii: u128,
+    set: Set,
+    icase: bool,
+}
+impl Pre {
+    fn new(node: &Node, icase: bool) -> Option<Box<Pre>> {
+        let mut items = vec![];
+        if starts(node, icase, &mut items)? {
+            return None;
+        }
+        let set = Set { neg: false, items };
+        let ascii = (0u8..128).filter(|&b| set.has(b as char, icase)).fold(0u128, |m, b| m | 1 << b);
+        Some(Box::new(Pre { ascii, set, icase }))
+    }
+    #[inline]
+    fn may(&self, c: char) -> bool {
+        if c.is_ascii() {
+            return self.ascii >> (c as u32) & 1 != 0;
+        }
+        // an exotic letter must reach the engine, which hands such a text over
+        (self.icase && exotic(c)) || self.set.has(c, self.icase)
+    }
+}
+impl Item {
+    fn copy(&self) -> Item {
+        match self {
             Item::R(a, b) => Item::R(*a, *b),
             Item::Digit => Item::Digit,
             Item::NDigit => Item::NDigit,
@@ -126,32 +163,42 @@ fn first_of(n: &Node, ic: bool) -> Option<Node> {
             Item::NSpace => Item::NSpace,
             Item::Word => Item::Word,
             Item::NWord => Item::NWord,
-        }).collect() })),
-        Node::Group(inner, _) => first_of(inner, ic),
+        }
+    }
+}
+/// Adds the possible first characters of n to out; Some(true) when n can also match nothing; None when unknown.
+fn starts(n: &Node, ic: bool, out: &mut Vec<Item>) -> Option<bool> {
+    Some(match n {
+        Node::Lit(c) => {
+            out.push(Item::R(*c, *c));
+            false
+        }
+        Node::Set(st) if !st.neg => {
+            out.extend(st.items.iter().map(Item::copy));
+            false
+        }
+        Node::Set(_) | Node::Any => return None,
+        Node::Empty | Node::Bol | Node::Eol | Node::WordB | Node::NWordB => true,
+        Node::Look(..) if !ic => true,
+        Node::Look(..) => return None,
+        Node::Group(inner, _) => starts(inner, ic, out)?,
+        Node::Alt(v) => {
+            let mut empty = false;
+            for a in v {
+                empty |= starts(a, ic, out)?;
+            }
+            empty
+        }
         Node::Seq(v) => {
             for x in v {
-                match x {
-                    Node::Empty => continue,
-                    Node::Look(..) | Node::WordB | Node::NWordB | Node::Bol | Node::Eol => return None,
-                    _ => return first_of(x, ic),
+                if !starts(x, ic, out)? {
+                    return Some(false);
                 }
             }
-            None
+            true
         }
-        Node::Rep(inner, mn, _, _) if *mn >= 1 => first_of(inner, ic),
-        Node::Alt(alts) if !ic => {
-            let mut items: Vec<Item> = vec![];
-            for a in alts {
-                match first_of(a, ic)? {
-                    Node::Lit(c) => items.push(Item::R(c, c)),
-                    Node::Set(st) if !st.neg => items.extend(st.items),
-                    _ => return None,
-                }
-            }
-            Some(Node::Set(Set { neg: false, items }))
-        }
-        _ => None,
-    }
+        Node::Rep(inner, mn, mx, _) => *mx == 0 || starts(inner, ic, out)? || *mn == 0,
+    })
 }
 fn plus_set(n: &Node) -> bool {
     match n {
@@ -674,13 +721,9 @@ impl Rx {
             Node::Bol => true,
             _ => false,
         };
-        let first = match &node {
-            Node::Seq(v) if anchored && !icase => v.get(1).and_then(|n| first_of(n, false)),
-            _ if anchored => None,
-            _ => first_of(&node, icase),
-        };
+        let pre = Pre::new(&node, icase);
         let plus = !icase && ncap == 0 && plus_set(&node);
-        Rx { node, ncap, icase, dotall, multi, names, anchored, first, plus, pat: pat.to_string() }
+        Rx { node, ncap, icase, dotall, multi, names, anchored, pre, plus, pat: pat.to_string() }
     }
     pub fn pattern(&self) -> &str {
         &self.pat
@@ -698,14 +741,9 @@ impl Rx {
         self.at1(s, start, full)
     }
     fn at1(&self, s: &str, start: usize, full: bool) -> Option<Caps> {
-        if !self.icase {
-            if let Some(first) = &self.first {
-                let c = s[start..].chars().next()?;
-                match first {
-                    Node::Lit(l) if c != *l => return None,
-                    Node::Set(st) if !st.has(c, false) => return None,
-                    _ => (),
-                }
+        if let Some(pre) = &self.pre {
+            if !pre.may(s[start..].chars().next()?) {
+                return None;
             }
         }
         let mut m = M { rx: self, s, caps: vec![None; self.ncap + 1], steps: 0 };
@@ -776,11 +814,18 @@ impl Rx {
                 return Some(vec![Some((a, e))]);
             }
         }
-        let mut m = M { rx: self, s, caps: vec![None; self.ncap + 1], steps: 0 };
         let mut p = from;
+        let mut m: Option<M> = None;
         loop {
-            if let Some(c) = self.at_with(&mut m, p, false) {
-                return Some(c);
+            let may = match &self.pre {
+                None => true,
+                Some(pre) => s[p..].chars().next().is_some_and(|c| pre.may(c)),
+            };
+            if may {
+                let m = m.get_or_insert_with(|| M { rx: self, s, caps: vec![None; self.ncap + 1], steps: 0 });
+                if let Some(c) = self.at_with(m, p, false) {
+                    return Some(c);
+                }
             }
             if self.anchored {
                 return None;
@@ -788,27 +833,6 @@ impl Rx {
             match s[p..].chars().next() {
                 Some(c) => p += c.len_utf8(),
                 None => return None,
-            }
-            if let Some(f) = &self.first {
-                loop {
-                    match s[p..].chars().next() {
-                        None => break,
-                        Some(c) => {
-                            if self.icase && exotic(c) {
-                                break;
-                            }
-                            let ok = match f {
-                                Node::Lit(l) => c == *l || (self.icase && fold(c) == fold(*l)),
-                                Node::Set(st) => st.has(c, self.icase),
-                                _ => true,
-                            };
-                            if ok {
-                                break;
-                            }
-                            p += c.len_utf8();
-                        }
-                    }
-                }
             }
         }
     }

@@ -131,7 +131,23 @@ pub fn mark_decl(cx: &mut Cx, blocks: LId) -> R<()> {
     Ok(())
 }
 
-pub fn family(t: &str) -> R<Option<(&'static str, String)>> {
+type Family = Option<(&'static str, String)>;
+thread_local! {
+    static FAMILY: std::cell::RefCell<super::rx::FxMap<String, Family>> = Default::default();
+}
+/// Several passes ask about the same lines: each line of a document is worked out once.
+pub fn family(t: &str) -> R<Family> {
+    if let Some(x) = FAMILY.with(|c| c.borrow().get(t).cloned()) {
+        return Ok(x);
+    }
+    let x = family_new(t)?;
+    FAMILY.with(|c| c.borrow_mut().insert(t.to_string(), x.clone()));
+    Ok(x)
+}
+pub fn forget_family() {
+    FAMILY.with(|c| *c.borrow_mut() = Default::default());
+}
+fn family_new(t: &str) -> R<Family> {
     let t = sb(P::LR_REF, t, "")?;
     let t = strip(&t);
     if m(P::LR_ANNEX, t)? {

@@ -147,6 +147,17 @@ def _compact_in_rust(rs):
         return python(text, pictures, sheet)
     compact.python = python
     compactmd.compact = compact
+    if hasattr(rs, "e2e_nest"):
+        lists = compactmd.nest
+
+        def nest(text):
+            try:
+                out = rs.e2e_nest(text)
+            except UnicodeError:
+                out = None
+            return lists(text) if out is None else out
+        nest.python = lists
+        compactmd.nest = nest
 
 
 def install(g):

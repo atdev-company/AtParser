@@ -158,15 +158,17 @@ pub fn split(i: usize, s: &str) -> R<Vec<String>> {
 }
 
 thread_local! {
-    static PCACHE: RefCell<HashMap<(&'static str, u32), Rc<Regex>>> = RefCell::new(HashMap::new());
+    // keyed by where the pattern text lies, so a lookup does not hash the whole pattern
+    static PCACHE: RefCell<crate::tir::rx::FxMap<(usize, usize, u32), Rc<Regex>>> = RefCell::new(Default::default());
 }
 pub fn pat(p: &'static str, fl: u32) -> R<Rc<Regex>> {
     PCACHE.with(|c| {
-        if let Some(r) = c.borrow().get(&(p, fl)) {
+        let key = (p.as_ptr() as usize, p.len(), fl);
+        if let Some(r) = c.borrow().get(&key) {
             return Ok(r.clone());
         }
         let re = Rc::new(Regex::compile(p, fl).map_err(|e| Bail(format!("re.compile {}", e)))?);
-        c.borrow_mut().insert((p, fl), re.clone());
+        c.borrow_mut().insert(key, re.clone());
         Ok(re)
     })
 }

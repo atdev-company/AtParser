@@ -724,3 +724,178 @@ pub fn compact(text: &str, pictures: bool) -> Option<String> {
 pub fn e2e_compact(text: &str, pictures: bool) -> Option<String> {
     compact(text, pictures)
 }
+
+/// listnest.nest: does a numbered item have an indented line under it at all?
+fn nest_needed(text: &str) -> bool {
+    let mut under: Option<usize> = None;
+    for ln in text.split('\n') {
+        if ln.is_empty() {
+            continue;
+        }
+        let body = ln.trim_start_matches(' ');
+        let ind = ln.len() - body.len();
+        if let Some(n) = under {
+            if ind >= n + 2 && body.chars().next().map_or(false, |c| !crate::util::is_space(c)) {
+                return true;
+            }
+        }
+        let mut digits = 0;
+        let mut rest = body.chars();
+        let mut c = rest.next();
+        while digits < 9 && c.map_or(false, crate::pyuni::re_digit) {
+            digits += 1;
+            c = rest.next();
+        }
+        under = if digits > 0 && matches!(c, Some('.') | Some(')')) && rest.next() == Some(' ') { Some(ind) } else { None };
+    }
+    false
+}
+
+enum Item {
+    No,
+    Bullet(usize, usize),
+    Number(usize, usize, bool),
+    Python,
+}
+
+/// marker width in characters, number of spaces after it, and for a number whether it is 1
+fn nest_item(body: &str) -> Item {
+    let b = body.as_bytes();
+    let (len, one) = match b.first() {
+        Some(b'-') | Some(b'*') | Some(b'+') => (1usize, None),
+        _ => {
+            let (mut n, mut at, mut value, mut wide) = (0usize, 0usize, 0u64, false);
+            for c in body.chars() {
+                if n == 9 || !crate::pyuni::re_digit(c) {
+                    break;
+                }
+                match c.to_digit(10) {
+                    Some(d) => value = value * 10 + d as u64,
+                    None => wide = true,
+                }
+                n += 1;
+                at += c.len_utf8();
+            }
+            if n == 0 || !matches!(b.get(at), Some(b'.') | Some(b')')) {
+                return Item::No;
+            }
+            if wide {
+                return Item::Python;
+            }
+            (n + 1, Some(value == 1))
+        }
+    };
+    let spaces = b[len..].iter().take_while(|&&c| c == b' ').count();
+    if spaces == 0 || body[len + spaces..].chars().next().map_or(true, crate::util::is_space) {
+        return Item::No;
+    }
+    match one {
+        Some(o) => Item::Number(len, spaces, o),
+        None => Item::Bullet(len, spaces),
+    }
+}
+
+fn pad(out: &mut String, n: i64) {
+    for _ in 0..n.max(0) {
+        out.push(' ');
+    }
+}
+
+/// listnest.nest; None when a number is written with digits that are left to Python
+fn nest(text: &str) -> Option<String> {
+    let mut out = String::with_capacity(text.len() + text.len() / 8 + 16);
+    // (indent, content indent, new indent, new content indent)
+    let mut items: Vec<(i64, i64, i64, i64)> = Vec::new();
+    let mut fence: Option<(u8, usize)> = None;
+    let mut block: Option<&'static str> = None;
+    let (mut blank, mut shift) = (true, 0i64);
+    for (at, ln) in text.split('\n').enumerate() {
+        if at > 0 {
+            out.push('\n');
+        }
+        let body = ln.trim_start_matches(' ');
+        let ind = (ln.len() - body.len()) as i64;
+        if let Some((mark, run)) = fence {
+            if body.is_empty() {
+                out.push_str(ln);
+            } else {
+                pad(&mut out, ind + shift);
+                out.push_str(body);
+            }
+            if body.len() >= run && body.as_bytes()[..run].iter().all(|&c| c == mark) && crate::util::strip(body.trim_matches(mark as char)).is_empty() {
+                fence = None;
+            }
+            continue;
+        }
+        if let Some(close) = block {
+            out.push_str(ln);
+            if ln.contains(close) {
+                block = None;
+            }
+            continue;
+        }
+        if body.is_empty() {
+            out.push_str(ln);
+            blank = true;
+            continue;
+        }
+        let m = match nest_item(body) {
+            Item::Python => return None,
+            Item::Number(_, _, one) if !(blank || !items.is_empty() || one) => None,
+            Item::Number(len, spaces, _) | Item::Bullet(len, spaces) => Some((len, spaces)),
+            Item::No => None,
+        };
+        if let Some((len, spaces)) = m {
+            while items.last().map_or(false, |i| i.0 > ind - 2) {
+                items.pop();
+            }
+            let new = items.last().map_or(ind, |i| i.3 + (ind - i.1).max(0));
+            let wide = (len + if spaces < 5 { spaces } else { 1 }) as i64;
+            items.push((ind, ind + wide, new, new + wide));
+            pad(&mut out, new);
+            out.push_str(&ln[ind as usize..]);
+        } else {
+            let first = body.as_bytes()[0];
+            if ind == 0 && (blank || matches!(first, b'#' | b'<' | b'`' | b'~' | b'|' | b'>')) {
+                items.clear();
+            }
+            let own = items.iter().rev().find(|i| i.0 + 2 <= ind);
+            shift = own.map_or(0, |i| i.2 - i.0);
+            if let Some(i) = own {
+                if ind < i.1 {
+                    shift = i.3 - ind;
+                }
+            }
+            pad(&mut out, ind + shift);
+            out.push_str(body);
+            let run = if first == b'`' || first == b'~' { body.bytes().take_while(|&c| c == first).count() } else { 0 };
+            if run >= 3 {
+                fence = Some((first, run));
+            } else if first == b'<' {
+                for (name, close) in [("table", "</table>"), ("figure", "</figure>"), ("pre", "</pre>")] {
+                    if let Some(after) = body[1..].strip_prefix(name) {
+                        let word = after.chars().next().map_or(false, |c| c == '_' || crate::pyuni::isalnum(c));
+                        if !word && !body.contains(close) {
+                            block = Some(close);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        blank = false;
+    }
+    Some(out)
+}
+
+/// The text itself when nothing has to move, None when Python has to do it.
+#[pyo3::pyfunction]
+pub fn e2e_nest<'py>(text: pyo3::Bound<'py, pyo3::types::PyString>) -> pyo3::PyResult<Option<pyo3::Bound<'py, pyo3::types::PyString>>> {
+    use pyo3::types::PyStringMethods;
+    let s = text.to_cow()?;
+    if !nest_needed(&s) {
+        drop(s);
+        return Ok(Some(text));
+    }
+    Ok(nest(&s).map(|x| pyo3::types::PyString::new(text.py(), &x)))
+}

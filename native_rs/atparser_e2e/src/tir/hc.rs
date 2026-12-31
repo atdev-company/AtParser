@@ -93,20 +93,16 @@ impl Hc {
     }
     #[inline]
     fn word_only(&self, name: &str) -> bool {
-        const R7: &[&str] = &[
-            "addrline", "amountline", "anglekind", "asidehead", "boxcopies", "brunface", "brungap", "coverlines", "dashitem", "dashwrap", "declpeer", "declshow",
-            "decltitle", "declvote", "drawlabel", "drawtext", "farline", "listtitle", "lookkin", "mastown", "midtitle", "numrow", "peervote", "plusnum", "remarkline",
-            "tabenum", "tabshort", "titleblock", "titleell", "titlefar", "titletoc", "tocstyle", "toctabs", "twoparts", "uncuednum", "uncuedstand", "wordseries",
-        ];
-        !matches!(self.fmt.as_deref(), Some("docx" | "doc" | "rtf" | "odt" | "hwp" | "hwpx")) && R7.binary_search(&name).is_ok()
+        // a match is compiled to a test of length and bytes; asked for every flag, so no search through a list
+        matches!(name, "addrline" | "amountline" | "anglekind" | "asidehead" | "boxcopies" | "brunface" | "brungap" | "coverlines" | "dashitem" | "dashwrap" | "declpeer" | "declshow" | "decltitle" | "declvote" | "drawlabel" | "drawtext" | "farline" | "listtitle" | "lookkin" | "mastown" | "midtitle" | "numrow" | "peervote" | "plusnum" | "remarkline" | "tabenum" | "tabshort" | "titleblock" | "titleell" | "titlefar" | "titletoc" | "tocstyle" | "toctabs" | "twoparts" | "uncuednum" | "uncuedstand" | "wordseries") && !matches!(self.fmt.as_deref(), Some("docx" | "doc" | "rtf" | "odt" | "hwp" | "hwpx"))
     }
     #[inline]
     pub fn on(&mut self, name: &str) -> R<bool> {
+        if let Some(map) = &self.resolved {
+            return Ok(map.get(name).copied().unwrap_or(false) && !self.word_only(name));
+        }
         if self.word_only(name) {
             return Ok(false);
-        }
-        if let Some(map) = &self.resolved {
-            return Ok(map.get(name).copied().unwrap_or(false));
         }
         if let Some(b) = self.cache.get(name) {
             return Ok(*b);
@@ -128,11 +124,11 @@ impl Hc {
         Ok(r)
     }
     pub fn on_cfg(&mut self, name: &str) -> R<bool> {
+        if let Some(map) = &self.resolved {
+            return Ok(self.nat_cfg.get(name).or_else(|| map.get(name)).copied().unwrap_or(false) && !self.word_only(name));
+        }
         if self.word_only(name) {
             return Ok(false);
-        }
-        if let Some(map) = &self.resolved {
-            return Ok(self.nat_cfg.get(name).or_else(|| map.get(name)).copied().unwrap_or(false));
         }
         if let Some(b) = self.cache_cfg.get(name) {
             return Ok(*b);

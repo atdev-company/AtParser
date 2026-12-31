@@ -1,7 +1,9 @@
 """Indents nested lists the way CommonMark wants it: a child starts under the text of its parent, three spaces for `1. `, four for `10. `."""
 import re
 
-_NEED = re.compile(r"^( *)\d{1,9}[.)] [^\n]*\n+\1 {2,}\S", re.M)
+# a numbered item with something indented under it, at the start of the text or (found much faster) after a line break
+_HEAD = re.compile(r"( *)\d{1,9}[.)] [^\n]*\n+\1 {2,}\S")
+_NEED = re.compile(r"\n( *)\d{1,9}[.)] [^\n]*\n+\1 {2,}\S")
 _ITEM = re.compile(r"( *)([-*+]|\d{1,9}[.)])( +)(?=\S)")
 _FENCE = re.compile(r" *(`{3,}|~{3,})")
 _BLOCK = re.compile(r"<(table|figure|pre)\b")
@@ -9,7 +11,7 @@ _BLOCK = re.compile(r"<(table|figure|pre)\b")
 
 def nest(text):
     """The same Markdown with the children of numbered items moved under the text of the item."""
-    if not _NEED.search(text):
+    if not (_HEAD.match(text) or _NEED.search(text)):
         return text
     out, items, fence, block, blank, shift = [], [], None, None, True, 0
     for ln in text.split("\n"):

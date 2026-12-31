@@ -11,7 +11,7 @@ fn inr(t: &[(u32, u32)], c: char) -> bool {
     let cp = c as u32;
     t.binary_search_by(|&(lo, hi)| if cp < lo { std::cmp::Ordering::Greater } else if cp > hi { std::cmp::Ordering::Less } else { std::cmp::Ordering::Equal }).is_ok()
 }
-pub fn isalnum(c: char) -> bool { if c.is_ascii() { c.is_ascii_alphanumeric() } else { inr(ALNUM, c) } }
+pub fn isalnum(c: char) -> bool { if c.is_ascii() { c.is_ascii_alphanumeric() } else { matches!(c, '\u{ac00}'..='\u{d7a3}') || inr(ALNUM, c) } }
 pub fn is_w(c: char) -> bool { c == '_' || isalnum(c) }
 pub fn eaw_wfa(c: char) -> bool { !c.is_ascii() && inr(EAW_WFA, c) }
 pub fn upper_of(c: char) -> Option<&'static str> {

@@ -98,9 +98,12 @@ Prepared by the Example Team.
 
 리눅스와 Python 3.12가 필요합니다. 빠른 속도를 내려면 Rust 1.82 이상([rustup.rs](https://rustup.rs))으로 빌드하세요. `tools/build.sh`는 10~15분쯤 걸리고 경고가 많이 나오지만 문제없습니다. Rust가 없으면 이 줄을 건너뛰어도 되고, 결과는 같고 속도만 느려집니다.
 
+빌드는 `native_rs/`에 든 실행 프로파일(PGO)로 최적화되어 눈에 띄게 빨라집니다. 프로파일에는 함수 이름과 실행 횟수만 들어 있고, x86-64 리눅스의 rustc 1.100.1에만 맞습니다. 다른 컴파일러라면 `tools/build.sh`가 알려 주고 프로파일 없이 빌드하며 결과는 같습니다. `ATPARSER_PGO=0`으로 끌 수 있습니다.
+
 ```sh
 git clone https://github.com/atdev-company/AtParser && cd AtParser
 python -m venv .venv && . .venv/bin/activate
+rustup toolchain install 1.100.1 --profile minimal   # 속도 프로파일을 만든 컴파일러
 tools/build.sh
 pip install .
 ```

@@ -62,6 +62,10 @@ pub fn slower(c: char) -> char {
     if c.is_ascii() {
         return c.to_ascii_lowercase();
     }
+    // no entry of the table lies in these ranges (CJK ideographs, Hangul syllables)
+    if matches!(c as u32, 0x2d2e..=0xa63f | 0xac00..=0xfaff) {
+        return c;
+    }
     match tables::SLOWER.binary_search_by_key(&(c as u32), |x| x.0) {
         Ok(i) => char::from_u32(tables::SLOWER[i].1).unwrap_or(c),
         Err(_) => c,
@@ -73,6 +77,10 @@ const EQUIV: &[&[u32]] = &[
 ];
 fn fixes_of(lo: char) -> Option<&'static [u32]> {
     let u = lo as u32;
+    // outside the span of the groups below, or one of the ASCII letters that are in none
+    if (u < 0xb5 && u != 0x69 && u != 0x73) || (0x2000..0xfb05).contains(&u) {
+        return None;
+    }
     for g in EQUIV {
         if g.contains(&u) {
             return Some(g);

@@ -32,7 +32,8 @@ fn heads_level(t: &str) -> Option<i64> {
 }
 
 fn roman(w: &str) -> R<String> {
-    if !full(ROMAN, 0, w)? {
+    // most words hold another letter: no need to run the pattern on them
+    if !w.bytes().all(|b| matches!(b, b'i' | b'v' | b'x' | b'l' | b'c')) || !full(ROMAN, 0, w)? {
         return Ok(w.to_string());
     }
     let v = |c: char| match c {
@@ -53,7 +54,8 @@ fn roman(w: &str) -> R<String> {
     Ok(s.to_string())
 }
 pub fn words(t: &str) -> R<Vec<String>> {
-    let t = casefold(&nfkc(&sub(MARK, 0, "", t)?)?)?;
+    let marked = if t.contains("[^") { sub(MARK, 0, "", t)? } else { t.to_string() };
+    let t = casefold(&nfkc(&marked)?)?;
     let mut out = vec![];
     for w in findall(TOKEN, 0, &t)? {
         out.push(match WORDS.iter().position(|x| *x == w) {

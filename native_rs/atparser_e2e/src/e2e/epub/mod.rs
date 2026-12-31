@@ -16,6 +16,7 @@ mod unitab;
 
 use crate::bail;
 use crate::e2e::read::*;
+use crate::e2e::web;
 use crate::e2e::web::dom as wdom;
 use crate::e2e::web::rd::{Rd, Wk};
 use crate::tir::ir::*;
@@ -106,8 +107,14 @@ struct Env {
     bookbeside: bool,
 }
 
-fn walk_page(rd: &mut Rd, root: wdom::Id, css: &str, name: &str, navdoc: bool, on: &Env, warnings: &mut Vec<String>) -> R<Wk> {
-    use crate::e2e::web;
+/// What a page takes from its style sheet text alone. The pages of a book mostly share one sheet, so it is parsed once per book.
+struct Sheet {
+    css: web::css::CssMap,
+    indents: HashMap<String, f64>,
+    hidden: Option<(HashMap<String, bool>, HashSet<String>)>,
+}
+
+fn walk_page(rd: &mut Rd, root: wdom::Id, css: &str, name: &str, navdoc: bool, on: &Env, sheets: &mut HashMap<String, Sheet>, warnings: &mut Vec<String>) -> R<Wk> {
     let body = tree::body(&rd.dom, root);
     if on.postable {
         web::postable::take(rd, root)?;
@@ -115,12 +122,21 @@ fn walk_page(rd: &mut Rd, root: wdom::Id, css: &str, name: &str, navdoc: bool, o
     if on.countnum {
         web::csscount::take(&mut rd.dom, root, css)?;
     }
-    rd.css = web::css::parse_css(css, 12.0)?;
+    if !sheets.contains_key(css) {
+        let sheet = Sheet {
+            css: web::css::parse_css(css, 12.0)?,
+            indents: web::webwalk::parse_indents(css)?,
+            hidden: if on.hidcss { Some(web::webwalk::parse_hidden(css)?) } else { None },
+        };
+        sheets.insert(css.to_string(), sheet);
+    }
+    let sheet = &sheets[css];
+    rd.css = sheet.css.clone();
     rd.css_on = !rd.css.is_empty();
-    rd.cssind = web::webwalk::parse_indents(css)?;
+    rd.cssind = sheet.indents.clone();
     rd.cas = if on.edgedepth { Some(web::cssbox::Cascade::new(css)?) } else { None };
     rd.labels = if on.listlabel { Some(web::cssbox::Labels::new(css, &rd.dom, root)?) } else { None };
-    rd.hidsel = if on.hidcss { Some(web::webwalk::parse_hidden(css)?) } else { None };
+    rd.hidsel = sheet.hidden.clone();
     rd.panels = Default::default();
     rd.faces.clear();
     rd.gc.clear();
@@ -272,13 +288,14 @@ pub fn read(ctx: &mut ReadCtx) -> R<ReadOut> {
     let mut rd = crate::e2e::web::read::new_rd(&hf, &hh, &env, false, false);
     let mut blocks: Vec<NId> = vec![];
     let mut css_files: HashMap<String, String> = HashMap::new();
+    let mut sheets: HashMap<String, Sheet> = HashMap::new();
     for (k, (d, root)) in docs.into_iter().enumerate() {
         let name = &names[k];
         let page_no = k as i64 + 1;
         let navdoc = navs.contains(name);
         let css = rules_of(&book, name, &d, root, cp, &mut css_files)?;
         rd.dom = d;
-        let wk = walk_page(&mut rd, root, &css, name, navdoc, &on, &mut warnings)?;
+        let wk = walk_page(&mut rd, root, &css, name, navdoc, &on, &mut sheets, &mut warnings)?;
         let dir = pdirname(name);
         for &b in &wk.blocks {
             rd.ir.set(b, PAGE, Val::Int(page_no));

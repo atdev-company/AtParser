@@ -177,6 +177,8 @@ pub fn e2e_convert(path: &str, fmt_given: Option<&str>, opts: &E2eOpts) -> E2e {
     crate::GLOBAL.begin_conversion(1536 * 1024);
     super::detect::clear_cache();
     super::docmeta_e2e::set_styles_lang(None);
+    crate::tir::p1_decl::forget_family();
+    crate::tir::p1_guess::forget_toc_entries();
     let _ = super::mail::pyre::take_over();
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(path, fmt_given, opts)));
     super::detect::clear_cache();

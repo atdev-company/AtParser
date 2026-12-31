@@ -77,8 +77,14 @@ fn single(c: char) -> Option<String> {
     None
 }
 pub fn candidate(s: &str) -> bool {
-    s.bytes().any(|b| b == 0xef || b == 0xf3)
-        && s.chars().map(|c| c as u32).any(|u| (0xF021..=0xF0FF).contains(&u) || (0xF0000..=0xF0FFF).contains(&u))
+    // U+F021..=U+F0FF is EF 80 A1 ..= EF 83 BF and U+F0000..=U+F0FFF is F3 B0 80 80 ..= F3 B0 BF BF in UTF-8
+    let b = s.as_bytes();
+    memchr::memchr2_iter(0xef, 0xf3, b).any(|i| match (b[i], b.get(i + 1), b.get(i + 2)) {
+        (0xef, Some(0x80), Some(&c)) => c >= 0xa1,
+        (0xef, Some(0x81..=0x83), _) => true,
+        (0xf3, Some(0xb0), _) => true,
+        _ => false,
+    })
 }
 pub fn text(s: &str) -> Option<String> {
     if !candidate(s) {

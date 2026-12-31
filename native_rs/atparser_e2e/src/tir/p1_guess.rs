@@ -88,7 +88,22 @@ fn subx(i: usize, s: &str, repl: &str) -> R<String> {
 fn lower(s: &str) -> R<String> {
     super::ext_f2b::py_lower(s)
 }
+thread_local! {
+    static TOC_ENTRY: std::cell::RefCell<super::rx::FxMap<String, (String, String)>> = Default::default();
+}
+/// The contents-list passes ask about the same lines again: each line of a document is worked out once.
 pub fn toc_entry(t: &str) -> R<(String, String)> {
+    if let Some(x) = TOC_ENTRY.with(|c| c.borrow().get(t).cloned()) {
+        return Ok(x);
+    }
+    let x = toc_entry_new(t)?;
+    TOC_ENTRY.with(|c| c.borrow_mut().insert(t.to_string(), x.clone()));
+    Ok(x)
+}
+pub fn forget_toc_entries() {
+    TOC_ENTRY.with(|c| *c.borrow_mut() = Default::default());
+}
+fn toc_entry_new(t: &str) -> R<(String, String)> {
     let t = subx(P::TCL_TAIL, strip(t), "")?;
     let m = rx::match_at_start(px(P::TCL_LABEL), &t)?;
     let (lab, rest) = match &m {
