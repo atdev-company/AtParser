@@ -1,5 +1,6 @@
 """Switch for the whole-document Rust path."""
 import os
+import re
 import sys
 
 CHECKED = ("txt", "md", "csv", "html", "msg", "eml", "epub", "pdf", "docx", "doc", "hwpx", "rtf", "hwp", "odt", "xlsx", "xls", "ods", "ppt", "pptx", "odp",)
@@ -47,6 +48,36 @@ def _ext(path, fmt):
 
 
 STATS = {"ok": 0, "bail": 0, "why": {}}
+
+
+# a comment over several lines in which a mark could be set: it holds a heading line, or it is long
+_MD_LONG_NOTE = re.compile(rb"^ {0,3}<!--(?:(?!-->)[^\n])*\n(?:(?:(?!-->).)*?^[ \t]*#{1,6}[ \t]|(?:(?!-->).){300})", re.S | re.M)
+_MD_RAW = re.compile(rb"<!--(?:(?!-->).)*?(?:!\[|<img)|<(pre|script|style|textarea)\b(?:(?!</\1).)*?(?:!\[|<img)|(?<!\\)\\(?:!\[|<img)", re.S | re.I)
+
+
+def _may_write_pictures(data):
+    """Cheap test before _MD_RAW: is there anything at all that a picture can be written about in?"""
+    if b"<!--" in data or b"\\!" in data or b"\\<" in data:
+        return True
+    low = data.lower()
+    return b"<pre" in low or b"<script" in low or b"<style" in low or b"<textarea" in low
+
+
+def _md_in_python(path):
+    """True for the Markdown files whose handling is not in the Rust reader yet: a table caption, a picture that is only written
+    about (comment, raw block, escape), or a first block between "---" lines that is not front matter."""
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except OSError:
+        return False
+    if b"<caption" in data or (b"<!--" in data and _MD_LONG_NOTE.search(data.replace(b"\r", b""))) or ((b"![" in data or b"<img" in data) and _may_write_pictures(data) and _MD_RAW.search(data)):
+        return True
+    if data.startswith((b"---", b"\xef\xbb\xbf---")):
+        from .formats import text
+        src = data.decode("utf-8", "replace").replace("\r\n", "\n").replace("\r", "\n")
+        return text.front_matter(src)[0] != text.front_matter(src, True)[0]
+    return False
 
 
 def sheet_marks(path, fmt, blocks, mode):
@@ -185,7 +216,8 @@ def _load(g):
         if (isinstance(path, (str, os.PathLike)) and _ext(path, fmt) in FMTS and (fmt is None or isinstance(fmt, str))
                 and (use_vlm is None or isinstance(use_vlm, bool))
                 and trace is None and not tr.ON and not use_vlm and not (hasattr(fvm, "enabled") and fvm.enabled()) and not structure._RFMT
-                and _usual(cfg) and structure.HCONV == taken[0] and structure.HCONV_FMT_OFF == taken[1]):
+                and _usual(cfg) and structure.HCONV == taken[0] and structure.HCONV_FMT_OFF == taken[1]
+                and not (_ext(path, fmt) == "md" and _md_in_python(path))):
             md_only = MDO.get()
             t0 = _time.time()
             raw_path = os.fspath(path)

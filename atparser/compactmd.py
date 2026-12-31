@@ -338,7 +338,7 @@ def pipe_rows(heads, texts, pictures=False, sheet=False):
         if len(r) == w and "" not in r:
             lines.append("| " + " | ".join(r) + " |")
         else:
-            lines.append("|" + "".join(" %s |" % c if c else " |" for c in r) + " |" * (w - len(r)))
+            lines.append("|" + "".join(" %s |" % c if c else " |" for c in r) + " |" * (0 if lines else w - len(r)))  # a short row stays short: an added cell would claim an empty value
     lines.insert(1, "|" + "".join(":--|" if j in labels else "---|" for j in range(w)))
     return "\n".join(lines)
 

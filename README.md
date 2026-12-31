@@ -7,17 +7,17 @@ One function, no GPU, <b>2.4 ms</b> per file on average.</p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-en-dark.png">
-  <img src="assets/hero-en.png" width="100%" alt="Mean structure score against mean CPU time for 15 parsers that read two or more formats. AtParser scores 97.4 at 2.4 ms over 20 formats. Pandoc scores 89.4 at 26 ms over 10 formats, Kreuzberg 64.9 at 3.4 ms over 17.">
+  <img src="assets/hero-en.png" width="100%" alt="Accuracy against speed. AtParser is at the top right with 97.4 points, 411 documents per second and all 20 formats">
 </picture>
 
-<sub>Structure scores and speed without OCR, our own measurements, December 2026. Accuracy: highest mean score, first or joint first in 19 of 20 formats. Speed: compared with the parsers that read two or more formats. On average AtParser is the fastest of those with three or more. A few tools for one or two formats are quicker there, such as unhwp for HWP. [All numbers](#benchmarks)</sub>
+<sub>Structure scores and speed without OCR, our own measurements, December 2026. Accuracy: highest mean score, first or joint first in all 20 formats. Speed: compared with the parsers that read two or more formats. On average AtParser is the fastest of those with three or more. A few tools for one or two formats are quicker there, such as unhwp for HWP. [All numbers](#benchmarks)</sub>
 
 > **Scans and pictures too?** Pair it with **[AtOCR](https://github.com/atdev-company/AtOCR)**, our open 0.85B OCR model (Apache 2.0). AtParser reads what the file contains, AtOCR reads what is only visible, and AtParser joins both into one Markdown document. [How to combine them](#atparser--atocr)
 
 <table>
 <tr>
-<td width="25%" valign="top"><b>Most accurate</b><br><br><b>97.4</b> on average over 20 formats, first or joint first in 19 of 20. On real files <b>81.7</b>, first in 19 of 20</td>
-<td width="25%" valign="top"><b>Tables stay tables</b><br><br>Merged cells and multi-row headers survive. XLSX <b>99.9</b>, next best 87.0. PPT <b>98.1</b>, next best 74.1</td>
+<td width="25%" valign="top"><b>Most accurate</b><br><br><b>97.4</b> on average over 20 formats, first or joint first in every one. On real files <b>81.7</b>, first in 19 of 20</td>
+<td width="25%" valign="top"><b>Tables stay tables</b><br><br>Merged cells and multi-row headers survive. XLSX <b>99.9</b>, next best 87.0. ODS <b>99.9</b>, next best 85.4</td>
 <td width="25%" valign="top"><b>Reads Korean HWP files</b><br><br>HWP <b>98.6</b> and HWPX <b>99.1</b>, without Hancom Office. On real government files <b>83</b>, next best 52</td>
 <td width="25%" valign="top"><b>Fastest where it counts</b><br><br><b>Fastest in 14 of 20</b> formats among multi-format parsers. Excel <b>1.9 ms</b>, Word 3.1 ms, PDF 7.1 ms of CPU time</td>
 </tr>
@@ -163,6 +163,32 @@ You need an NVIDIA GPU, about 8 GB of disk for the packages and 1.7 GB for the m
 
 ## Benchmarks
 
+### Parsers compared
+
+O: the parser read our test files of that format. Accuracy is the mean structure score and speed the mean number of documents per second on one CPU core, both over the formats that parser reads. No OCR in any parser.
+
+| Parser | Formats | Mean accuracy | Docs per second | PDF | DOCX | DOC | HWP | HWPX | ODT | RTF | PPTX | PPT | ODP | XLSX | XLS | ODS | CSV | HTML | EPUB | EML | MSG | MD | TXT |
+|---|---:|---:|---:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| **AtParser** | **20** | **97.4** | 411 | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
+| Tika | **20** | 56.6 | 0.4 | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
+| Extractous | **20** | 55.2 | 43 | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
+| Docling | 18 | 78.0 | 12 | O | O | O | X | X | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
+| Kreuzberg | 17 | 64.9 | 295 | O | O | O | X | X | O | O | O | O | X | O | O | O | O | O | O | O | O | O | O |
+| LibreOffice | 16 | 73.4 | 1.1 | X | O | O | O | O | O | O | O | O | O | O | O | O | O | O | X | X | X | O | O |
+| Unstructured | 16 | 63.6 | 18 | O | O | O | X | X | O | O | O | O | X | O | O | X | O | O | O | O | O | O | O |
+| MinerU | 14 | 88.7 | – | O | O | O | X | X | O | O | O | O | O | O | O | O | O | O | O | X | X | X | X |
+| officeparser | 12 | 61.8 | 4.1 | O | O | X | X | X | O | O | O | X | O | O | X | O | O | O | O | X | X | O | X |
+| MarkItDown | 11 | 77.7 | 49 | O | O | X | X | X | X | X | O | X | X | O | O | X | O | O | O | X | O | O | O |
+| Pandoc | 10 | 89.4 | 38 | X | O | X | X | X | O | O | O | X | X | O | X | X | O | O | O | X | X | O | O |
+| kordoc | 9 | 80.6 | 2.1 | O | O | X | O | O | O | X | O | O | X | O | O | X | X | X | X | X | X | X | X |
+| calamine | 3 | 80.8 | 281 | X | X | X | X | X | X | X | X | X | X | O | O | O | X | X | X | X | X | X | X |
+| odfpy | 3 | 28.4 | 30 | X | X | X | X | X | O | X | X | X | O | X | X | O | X | X | X | X | X | X | X |
+| unhwp | 2 | 79.9 | **792** | X | X | X | O | O | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
+| rhwp | 2 | 57.6 | 29 | X | X | X | O | O | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
+| hwp-hwpx-parser | 2 | 56.6 | 197 | X | X | X | O | O | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
+
+MinerU reads PDF only through its OCR models, so its accuracy leaves PDF out, and its speed was not measured. Tika was timed on 14 formats, kordoc on all but PDF, because its built-in OCR starts there. X also covers tools that only pass the raw file source through, such as MarkItDown with RTF and EML. Docling needs LibreOffice for DOC, RTF, PPT and XLS, and its OpenDocument extra for ODT, ODS and ODP. LibreOffice reads HWP and HWPX with the H2Orestart extension.
+
 ### Accuracy and speed, format by format
 
 Structure score: how much of the text, tables, lists and headings survives, 100 is perfect. Speed: CPU milliseconds per document, lower is better. No OCR in any parser.
@@ -170,30 +196,30 @@ Structure score: how much of the text, tables, lists and headings survives, 100 
 | Format | Made files: AtParser | Best other | Real files: AtParser | Best other | Speed: AtParser | Fastest other (2+ formats) |
 |---|---:|---:|---:|---:|---:|---:|
 | DOCX | **98.6** | 97.5 Docling | **79.2** | 58.8 mineru | **3.15** | 5.62 Kreuzberg |
-| DOC | **98.7** | 96.0 LibreOffice | **74.9** | 53.7 LibreOffice | 2.63 | **1.98** Kreuzberg |
+| DOC | **98.7** | 96.6 Docling | **74.9** | 53.9 Docling | 2.63 | **1.98** Kreuzberg |
 | HWP | **98.6** | 91.0 unhwp | **83.4** | 63.0 kordoc | 2.93 | **1.48** unhwp |
 | HWPX | **99.1** | 94.6 kordoc | **82.8** | 58.1 kordoc | 3.36 | **1.08** unhwp |
 | ODT | **99.0** | 97.2 kordoc | 86.4 | **93.1** kordoc | **2.78** | 2.84 Kreuzberg |
-| RTF | **99.5** | 95.9 LibreOffice | **72.9** | 49.0 LibreOffice | **3.27** | 9.00 Kreuzberg |
+| RTF | **99.5** | 97.6 Docling | **72.9** | 49.9 Docling | **3.27** | 9.00 Kreuzberg |
 | PDF | **67.5** | 63.8 pymupdf4llm | **70.1** | 67.8 Docling | **7.14** | 18.09 Kreuzberg |
 | PPTX | **97.4** | 89.0 Docling | **73.8** | 61.2 mineru | **2.57** | 2.72 Kreuzberg |
-| PPT | **98.1** | 74.1 LibreOffice | **65.4** | 63.0 mineru | **1.96** | 2.06 Kreuzberg |
-| ODP | **98.1** | 77.8 LibreOffice | **84.0** | 75.3 LibreOffice | **5.88** | 43.32 Extractous |
+| PPT | **98.1** | 88.4 Docling | **65.4** | 63.0 mineru | **1.96** | 2.06 Kreuzberg |
+| ODP | **98.1** | 88.9 Docling | **84.0** | 77.8 Docling | **5.88** | 43.32 Extractous |
 | XLSX | **99.9** | 87.0 MinerU | **86.8** | 60.4 kordoc | **1.85** | 2.20 Kreuzberg |
 | XLS | **96.7** | 89.1 MinerU | **84.3** | 59.7 Kreuzberg | 2.50 | **2.00** Kreuzberg |
 | ODS | **99.9** | 85.4 MinerU | **90.5** | 65.6 Kreuzberg | 2.08 | **1.96** Kreuzberg |
 | CSV | **100.0** | **100.0** Unstructured | **96.2** | 75.5 Kreuzberg | **0.62** | 1.55 Kreuzberg |
 | HTML | **99.9** | 94.8 Pandoc | **77.6** | 63.0 Docling | **3.50** | 5.24 Kreuzberg |
 | EPUB | **99.7** | 94.9 Pandoc | **82.1** | 59.4 mineru | 1.93 | **1.19** Kreuzberg |
-| EML | **100.0** | 94.1 Extractous | **91.2** | 43.5 Kreuzberg | **2.39** | 14.22 Kreuzberg |
+| EML | **100.0** | 94.1 Extractous | **91.2** | 77.9 Docling | **2.39** | 10.16 Docling |
 | MSG | **98.2** | 59.3 Tika | **80.5** | 74.4 Tika | **2.78** | 8.00 MarkItDown |
-| Markdown | 99.9 | **100.0** MarkItDown | **93.2** | 91.7 MarkItDown | **1.22** | 1.72 Kreuzberg |
-| TXT | **100.0** | **100.0** MarkItDown | **78.6** | 63.1 MarkItDown | **0.91** | 1.58 Kreuzberg |
-| **Mean** | **97.4** | | **81.7** | 65.0 | **2.4** | |
+| Markdown | **100.0** | **100.0** MarkItDown | **93.2** | 91.7 MarkItDown | **1.36** | 1.72 Kreuzberg |
+| TXT | **100.0** | **100.0** MarkItDown | **78.6** | 63.4 Docling | **0.91** | 1.58 Kreuzberg |
+| **Mean** | **97.4** | | **81.7** | 66.9 | **2.4** | |
 
 - **Made files:** 1,679 documents from our own generators, so the answers are exact. One third of the PDF files are scans, which no parser can read without OCR.
 - **Real files:** 1,334 files from the web and public data portals. The scoring is stricter (seven standard measures), so all scores are lower.
-- **Speed:** median of ten documents per format, one CPU core, start-up not counted except for Tika, which starts anew for every file, and LibreOffice. The mean is the geometric mean.
+- **Speed:** median of ten documents per format, one CPU core, start-up not counted, except for tools that start anew for every file: Tika, LibreOffice, officeparser and kordoc. The mean is the geometric mean.
 - **Tools for one format** that are faster than AtParser but keep less structure: pypdfium2 for PDF (4.4 ms) and inscriptis for HTML (2.3 ms).
 - **XLS** files with drawings need LibreOffice. With it the score rises from 96.7 to 99.7.
 
@@ -207,10 +233,10 @@ Only the formats that both parsers read. Real files for accuracy.
 | Extractous | 20 | **81.7** | 44.0 | **2.4** | 23.0 |
 | Tika | 20 | **81.7** | 45.4 | **2.5** | 2,707.3 |
 | Unstructured | 16 | **80.8** | 45.4 | **2.2** | 54.3 |
-| LibreOffice | 13 | **81.6** | 52.8 | **2.5** | 962.3 |
+| LibreOffice | 16 | **81.9** | 53.9 | **2.3** | 913.3 |
 | MarkItDown | 11 | **82.0** | 55.9 | **2.1** | 20.3 |
 | Pandoc | 10 | **82.7** | 61.3 | **1.9** | 26.4 |
-| Docling | 7 | **82.4** | 61.3 | **2.2** | 64.8 |
+| Docling | 18 | **81.5** | 60.6 | **2.4** | 86.6 |
 | MinerU | 13 | **81.1** | 58.0 | – | – |
 
 ### Search
@@ -301,6 +327,7 @@ Press releases of the Korean government, collected later as a separate test.
 
 - **Where the real files come from:** Common Crawl, public data portals (Korea, United Kingdom, Ireland, Canada, Australia), Zenodo, test files of open-source tools, public mail collections, public-domain books.
 - **Fairness:** test answers were never used to tune the parser. Every parser got the same files and the same clean-up of its output, and is scored only on the formats it reads. A crash or an empty output counts as zero. Exceptions on the real files: kordoc was not run on PDF, and one workbook (for five parsers) and two books (for one) were left out because their output took too long to score.
+- **Search test:** some parsers read more formats than we first gave them (Docling, kordoc, officeparser and LibreOffice). Accuracy and speed above include these formats, the search test does not yet.
 - **Limits:** we built these tests ourselves and the made files follow our own idea of a good document, so try your own files too. MinerU has no speed figure because we did not time it.
 - **Not published:** the real files belong to their authors and some contain personal data, so we publish the results and not the files.
 

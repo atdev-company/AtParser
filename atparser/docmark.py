@@ -641,6 +641,7 @@ def _plain(t):
 
 _HEAD = re.compile(r"^ {0,3}(?:#{1,6}[ \t]+(\S.*?)[ \t]*|((?:```|~~~).*))$", re.M)
 _FENCE = re.compile(r"\s*(`{3,}|~{3,})(.*)")
+_COMMENT = re.compile(r"^ {0,3}<!--(?:(?!-->)[^\n])*\n(?:(?!-->).)*-->", re.M | re.S)  # a comment over several lines
 _FIGURE = re.compile(r"<figure\b[^<]*(?:<(?!/?figure\b)[^<]*)*</figure>", re.I)
 _CODED = re.compile(r"`[^`]*`")
 _TAG = re.compile(r"<[^>]*>")
@@ -673,7 +674,11 @@ def _again(parts, every):
                     if prev and not (item and above.rstrip().endswith((":", "\uff1a"))) or item and (above[0] == " " or _ITEM.match(above)):
                         out.append((k, at, not prev))
                         run = 0
-                if f in ("```", "~~~") and fence != "$$":
+                if fence == "<!--":
+                    fence = "" if "-->" in x else fence
+                elif not fence and f == "<!-" and x.lstrip().startswith("<!--") and "-->" not in x:
+                    fence = "<!--"
+                elif f in ("```", "~~~") and fence != "$$":
                     fence = _fence(x, fence)
                 elif f[:2] == "$$" and x.count("$$") == 1 and fence in ("", "$$"):
                     fence = "" if fence else "$$"
@@ -730,7 +735,9 @@ def put(page_mds, parts, long=LONG, every=EVERY):
     T = [m or "" for _, m in page_mds]
     heads, fence, path = [(-1, 0, 0, "", 0)], "", []
     for k, m in enumerate(T):
-        figures = [x.span() for x in _FIGURE.finditer(m)] + _tables(m) if "<figure" in m else ()
+        figures = [x.span() for x in _FIGURE.finditer(m)] + _tables(m) if "<figure" in m else []
+        if "<!--" in m:
+            figures += [x.span() for x in _COMMENT.finditer(m)]
         for h in _HEAD.finditer(m) if "#" in m or "```" in m or "~~~" in m else ():
             if figures and any(a < h.start() < b for a, b in figures):
                 continue

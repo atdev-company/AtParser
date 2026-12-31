@@ -1724,6 +1724,8 @@ def _signs(*rx):
 _SHOWN = re.compile(r"^([ \t]*)(`{3,}|~{3,})[^`\n]*\n.*?^\1?[ \t]*\2[`~]*[ \t]*$|(?:(?<=\n\n)|(?<=[\]+]\n))(-{4,}|\.{4,})\n.*?\n\3$|<(code|pre|syntaxhighlight|source|file)\b[^<>]*>.*?</\4>|\{code[^{}]*\}.*?\{code\}|^[ \t]*#\+begin_(\w+).*?^[ \t]*#\+end_\5",
                     re.M | re.S | re.I)
 _ATX, _MDLINK = re.compile(r"^#{1,6}[ \t]+\S", re.M), re.compile(r"\]\([^()\s]+\)|^\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)+\|?[ \t]*$", re.M)
+# a "#" heading standing alone between blank lines; a list of another mark-up has its "#" lines next to each other
+_MD_HEADING = re.compile(r"(?:\A\n*|\n\n)#{1,6}[ \t]+\S[^\n]*(?=\n\n|\n?\Z)")
 _K = {
     "dots": (re.compile(r"^h[1-6](?:\([^()\n]*\)|\{[^{}\n]*\}|\[[^\[\]\n]*\]|[<>=])*\.[ \t]+\S", re.M),
              _signs(r"\{(?:code|noformat|quote|panel|info|note|color|anchor|toc)\b[^{}\n]*\}", r"^\|\|.*\|\|[ \t]*$", r"^(?:bq|bc|fn\d+|p)(?:\([^()\n]*\))?\.\.?[ \t]+\S", r"^\|_\.", r"^\*+[ \t]+\S", r"^#+[ \t]+\S")),
@@ -1765,6 +1767,8 @@ def kind(text, named=False):
         return None
     text = _TICKS.sub(lambda m: m.group(1) + "\n" + ("=" * len(m.group(2)) if len(m.group(2)) >= len(_wide(m.group(1).rstrip())) else m.group(2)), text)
     src = _SHOWN.sub(lambda m: "<syntaxhighlight" if (m.group(4) or "").lower() == "syntaxhighlight" else "", text)
+    if named and _MD_HEADING.search(src):
+        return None
     md = len(_ATX.findall(src)) * 2 + len(_MDLINK.findall(src))
     n = [len(m.group(1)) for m in _K["wiki"][0].finditer(src)]
     doku = bool(n) and (n[0] > 4 or n[0] == max(n) > min(n))

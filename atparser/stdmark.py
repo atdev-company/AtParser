@@ -83,6 +83,11 @@ _REFDEF = _rx6
 _FENCE = _rx7
 
 
+# in a Markdown file: comments, <pre>/<script>/<style>/<textarea> blocks and escaped characters stay as written
+_MASTER_MD = re.compile(r"(?P<cs>(?<!\\)(`+)(?!`)(?:[^\n]|\n(?![ \t]*\n)){1,300}?(?<!`)\2(?!`))|(?P<raw><!--.*?-->|<(pre|script|style|textarea)\b[^<>]*>.*?</\4\s*>|\\[\\!<`])|"
+                        + _FIG_RAW + "|" + _IMG_MD + "|" + _IMG_HTML, re.S | re.I)
+
+
 def _av(rx, attrs):
     m = rx.search(attrs or "")
     if not m:
@@ -100,14 +105,14 @@ def _figure(src, alt):
     return '<figure data-kind="image"%s>%s</figure>' % (s, _rx8.sub(" ", alt or "").strip())
 
 
-def md_figures(md):
+def md_figures(md, master=_MASTER):
     low = md.lower()
     if "![" not in md and "<img" not in low and "<figure" not in low:
         return md
     refs = {m.group(1).strip().lower(): m.group(2) for m in _REFDEF.finditer(md)}
 
     def rep(m):
-        if m.group("cs"):
+        if m.group("cs") or m.groupdict().get("raw"):
             return m.group(0)
         if m.group("fg"):
             attr = m.group("fattr") or ""
@@ -137,7 +142,7 @@ def md_figures(md):
     for line in md.split("\n"):
         fm = _FENCE.match(line)
         if fence is None and fm:
-            out.append(_MASTER.sub(rep, "\n".join(buf)) if buf else None)
+            out.append(master.sub(rep, "\n".join(buf)) if buf else None)
             buf = []
             fence = fm.group(1)[0] * len(fm.group(1))
             out.append(line)
@@ -149,7 +154,7 @@ def md_figures(md):
             continue
         buf.append(line)
     if buf:
-        out.append(_MASTER.sub(rep, "\n".join(buf)))
+        out.append(master.sub(rep, "\n".join(buf)))
     return "\n".join(x for x in _join(out))
 
 
@@ -158,7 +163,7 @@ def _join(parts):
 
 
 def md_standard(md, fmt="md"):
-    text = md_figures(md)
+    text = md_figures(md, _MASTER_MD if fmt == "md" else _MASTER)
     return _ids_outside_code(text, fmt)
 
 

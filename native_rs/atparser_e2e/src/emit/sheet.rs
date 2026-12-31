@@ -166,8 +166,10 @@ pub fn pipe_rows(heads: &[Option<Vec<bool>>], texts: &[Vec<String>]) -> R<Option
                 line.push_str(" |");
             }
         }
-        for _ in r.len()..w {
-            line.push_str(" |");
+        if lines.is_empty() {
+            for _ in r.len()..w {
+                line.push_str(" |");
+            }
         }
         if r.is_empty() && w == 0 {
             line = "|".to_string();

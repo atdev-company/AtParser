@@ -87,6 +87,7 @@ def _html_tables_compact(txt):
         def __init__(self):
             super().__init__(convert_charrefs=False)
             self.rows, self.row, self.cell, self.attrs, self.depth, self.bad, self.href = [], None, None, None, 0, False, None
+            self.caption, self.in_caption = [], False
 
         def handle_starttag(self, tag, a):
             a = dict(a)
@@ -96,6 +97,8 @@ def _html_tables_compact(txt):
                     self.bad = True
             elif tag == "tr":
                 self.row = []
+            elif tag == "caption" and self.cell is None:
+                self.cell, self.in_caption = [], True
             elif tag in ("td", "th"):
                 if self.row is None:
                     self.bad = True
@@ -121,7 +124,10 @@ def _html_tables_compact(txt):
                     self.cell.append("_")
 
         def handle_endtag(self, tag):
-            if tag in ("td", "th") and self.cell is not None:
+            if tag == "caption" and self.in_caption:
+                self.caption.append(_rx7.sub(" ", "".join(self.cell).replace("\x01", " ")).strip())
+                self.cell, self.in_caption = None, False
+            elif tag in ("td", "th") and self.cell is not None:
                 t = _rx7.sub(" ", "".join(self.cell)).strip()
                 if "\x01" in t:
                     t = "<br>".join(x.strip() for x in t.split("\x01") if x.strip())
@@ -171,7 +177,8 @@ def _html_tables_compact(txt):
             return raw
         if p.bad or not p.rows or p.cell is not None or p.row is not None or any("{{" in c or "{%" in c for r in p.rows for c in r):
             return raw
-        return "<table>\n" + "\n".join("<tr>" + "".join(r) + "</tr>" for r in p.rows) + "\n</table>"
+        cap = "".join("<caption>%s</caption>\n" % c for c in p.caption if c)
+        return "<table>\n" + cap + "\n".join("<tr>" + "".join(r) + "</tr>" for r in p.rows) + "\n</table>"
 
     parts = _rx8.split(txt)
     for k in range(0, len(parts), 2):
@@ -179,7 +186,10 @@ def _html_tables_compact(txt):
     return "".join(parts)
 
 
-def front_matter(src):
+_YAML_LINE = _re_hoist.compile(r"""(?:[ \t].*|#.*|-(?:[ \t].*)?|[\]\[{}].*|(?:"[^"]*"|'[^']*'|[^\s:=#"'][^:=]{0,60})[:=].*)?\Z""")
+
+
+def front_matter(src, strict=False):
     import os
     if "-md_front" in os.environ.get("ATPARSER_HCONV", ""):
         return src, None
@@ -190,6 +200,10 @@ def front_matter(src):
     head = m.group(2)
     if not _rx11.search(head):
         return src, None
+    if strict and m.group(1) == "---":
+        rows = head.split("\n")
+        if not rows[0].strip() or not all(_YAML_LINE.match(x.rstrip()) for x in rows):
+            return src, None
     t = _rx12.search(head)
     title = None
     if t:
@@ -232,7 +246,7 @@ def _md_parser():
 
 def read_md(path):
     text = decode(_fc.read(path)).replace("\r\n", "\n").replace("\r", "\n")
-    return read_md_text(_light(text, True) or text)
+    return read_md_text(_light(text, True) or text, True)
 
 
 def _light(text, md=False):
@@ -246,11 +260,11 @@ def _light(text, md=False):
         return None
 
 
-def read_md_text(text):
+def read_md_text(text, strict=False):
     from .. import structure as _st
     from . import mdlook
     md = _md_parser()
-    body, title = front_matter(text)
+    body, title = front_matter(text, strict)
     if _st.hconv(None, "mddrawn"):
         from . import lightmark
         body = lightmark.drawn_tables(body, md)

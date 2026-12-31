@@ -7,17 +7,17 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-ko-dark.png">
-  <img src="assets/hero-ko.png" width="100%" alt="포맷을 2개 이상 읽는 파서 15개의 평균 구조 점수와 CPU 시간. AtParser는 20개 포맷 평균 97.4점, 2.4ms. Pandoc은 10개 포맷 89.4점, 26ms. Kreuzberg는 17개 포맷 64.9점, 3.4ms.">
+  <img src="assets/hero-ko.png" width="100%" alt="정확도와 속도 비교. AtParser가 97.4점, 초당 411개, 20개 포맷으로 오른쪽 위에 있습니다">
 </picture>
 
-<sub>OCR 없이 저희가 직접 잰 값입니다(2026년 12월). 정확도는 평균 점수가 가장 높고, 20개 포맷 중 19개에서 1위입니다(공동 2개 포함). 속도는 포맷을 2개 이상 읽는 파서끼리 비교했습니다. 3개 이상 읽는 파서 중에서는 평균도 가장 빠릅니다. 한두 포맷만 읽는 도구 중에는 그 포맷에서 더 빠른 것도 있습니다(예: HWP의 unhwp). [전체 수치](#벤치마크)</sub>
+<sub>OCR 없이 저희가 직접 잰 값입니다(2026년 12월). 정확도는 평균 점수가 가장 높고, 20개 포맷 전부에서 1위입니다(공동 3개 포함). 속도는 포맷을 2개 이상 읽는 파서끼리 비교했습니다. 3개 이상 읽는 파서 중에서는 평균도 가장 빠릅니다. 한두 포맷만 읽는 도구 중에는 그 포맷에서 더 빠른 것도 있습니다(예: HWP의 unhwp). [전체 수치](#벤치마크)</sub>
 
 > **스캔본과 그림도 읽어야 하나요?** 저희가 공개한 0.85B OCR 모델 **[AtOCR](https://github.com/atdev-company/AtOCR)**(Apache 2.0)과 함께 쓰세요. 파일에 저장된 내용은 AtParser가, 눈에만 보이는 내용은 AtOCR이 읽고, AtParser가 둘을 마크다운 하나로 합칩니다. [함께 쓰는 방법](#atparser--atocr)
 
 <table>
 <tr>
-<td width="25%" valign="top"><b>가장 정확합니다</b><br><br>20개 포맷 평균 <b>97.4점</b>. 20개 중 19개 1위(공동 포함). 실제 문서에서도 <b>81.7점</b>, 20개 중 19개 1위</td>
-<td width="25%" valign="top"><b>표가 표로 남습니다</b><br><br>병합된 칸과 여러 줄 머리글까지 유지합니다. XLSX <b>99.9</b>(다음 87.0), PPT <b>98.1</b>(다음 74.1)</td>
+<td width="25%" valign="top"><b>가장 정확합니다</b><br><br>20개 포맷 평균 <b>97.4점</b>. 20개 전부 1위(공동 포함). 실제 문서에서도 <b>81.7점</b>, 20개 중 19개 1위</td>
+<td width="25%" valign="top"><b>표가 표로 남습니다</b><br><br>병합된 칸과 여러 줄 머리글까지 유지합니다. XLSX <b>99.9</b>(다음 87.0), ODS <b>99.9</b>(다음 85.4)</td>
 <td width="25%" valign="top"><b>한글 파일에 강합니다</b><br><br>한컴오피스 없이 HWP <b>98.6</b>, HWPX <b>99.1</b>. 실제 정부 문서에서도 <b>83</b>점으로 다음 파서는 52점</td>
 <td width="25%" valign="top"><b>빠릅니다</b><br><br>여러 포맷을 읽는 파서 중 <b>20개 포맷 중 14개에서 1위</b>. 엑셀 <b>1.9ms</b>, 워드 3.1ms, PDF 7.1ms(CPU 시간)</td>
 </tr>
@@ -163,6 +163,32 @@ NVIDIA GPU와 디스크 약 10GB(패키지 8GB, 모델 1.7GB)가 필요합니다
 
 ## 벤치마크
 
+### 파서별 지원 포맷, 정확도, 속도
+
+O는 시험 파일을 실제로 읽어 낸 포맷입니다. 정확도는 평균 구조 점수, 속도는 CPU 코어 하나로 1초에 읽는 문서 수입니다. 둘 다 그 파서가 읽는 포맷만 평균했고, OCR은 쓰지 않았습니다.
+
+| 파서 | 포맷 수 | 평균 정확도 | 초당 문서 수 | PDF | DOCX | DOC | HWP | HWPX | ODT | RTF | PPTX | PPT | ODP | XLSX | XLS | ODS | CSV | HTML | EPUB | EML | MSG | MD | TXT |
+|---|---:|---:|---:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| **AtParser** | **20** | **97.4** | 411 | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
+| Tika | **20** | 56.6 | 0.4 | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
+| Extractous | **20** | 55.2 | 43 | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
+| Docling | 18 | 78.0 | 12 | O | O | O | X | X | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
+| Kreuzberg | 17 | 64.9 | 295 | O | O | O | X | X | O | O | O | O | X | O | O | O | O | O | O | O | O | O | O |
+| LibreOffice | 16 | 73.4 | 1.1 | X | O | O | O | O | O | O | O | O | O | O | O | O | O | O | X | X | X | O | O |
+| Unstructured | 16 | 63.6 | 18 | O | O | O | X | X | O | O | O | O | X | O | O | X | O | O | O | O | O | O | O |
+| MinerU | 14 | 88.7 | – | O | O | O | X | X | O | O | O | O | O | O | O | O | O | O | O | X | X | X | X |
+| officeparser | 12 | 61.8 | 4.1 | O | O | X | X | X | O | O | O | X | O | O | X | O | O | O | O | X | X | O | X |
+| MarkItDown | 11 | 77.7 | 49 | O | O | X | X | X | X | X | O | X | X | O | O | X | O | O | O | X | O | O | O |
+| Pandoc | 10 | 89.4 | 38 | X | O | X | X | X | O | O | O | X | X | O | X | X | O | O | O | X | X | O | O |
+| kordoc | 9 | 80.6 | 2.1 | O | O | X | O | O | O | X | O | O | X | O | O | X | X | X | X | X | X | X | X |
+| calamine | 3 | 80.8 | 281 | X | X | X | X | X | X | X | X | X | X | O | O | O | X | X | X | X | X | X | X |
+| odfpy | 3 | 28.4 | 30 | X | X | X | X | X | O | X | X | X | O | X | X | O | X | X | X | X | X | X | X |
+| unhwp | 2 | 79.9 | **792** | X | X | X | O | O | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
+| rhwp | 2 | 57.6 | 29 | X | X | X | O | O | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
+| hwp-hwpx-parser | 2 | 56.6 | 197 | X | X | X | O | O | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
+
+MinerU는 PDF를 OCR로만 읽어서 정확도 평균에서 PDF를 뺐고, 속도는 재지 않았습니다. Tika의 속도는 14개 포맷으로 쟀고, kordoc의 속도에서는 자체 OCR이 켜지는 PDF를 뺐습니다. 파일 원문을 그대로 내보내기만 하는 경우는 X로 표시했습니다(예: MarkItDown의 RTF, EML). Docling은 DOC, RTF, PPT, XLS를 읽을 때 LibreOffice가, ODT, ODS, ODP를 읽을 때 추가 패키지가 필요합니다. LibreOffice는 H2Orestart 확장을 설치해야 HWP와 HWPX를 읽습니다.
+
 ### 포맷별 정확도와 속도
 
 구조 점수는 본문, 표, 목록, 제목이 얼마나 살아남는지 잰 값이고 100이 만점입니다. 속도는 문서 하나에 걸린 CPU 시간(ms)이고 낮을수록 빠릅니다. 모든 파서를 OCR 없이 돌렸습니다.
@@ -170,30 +196,30 @@ NVIDIA GPU와 디스크 약 10GB(패키지 8GB, 모델 1.7GB)가 필요합니다
 | 포맷 | 만든 문서: AtParser | 다른 파서 최고 | 실제 문서: AtParser | 다른 파서 최고 | 속도: AtParser | 가장 빠른 다른 파서 (2개 포맷 이상) |
 |---|---:|---:|---:|---:|---:|---:|
 | DOCX | **98.6** | 97.5 Docling | **79.2** | 58.8 mineru | **3.15** | 5.62 Kreuzberg |
-| DOC | **98.7** | 96.0 LibreOffice | **74.9** | 53.7 LibreOffice | 2.63 | **1.98** Kreuzberg |
+| DOC | **98.7** | 96.6 Docling | **74.9** | 53.9 Docling | 2.63 | **1.98** Kreuzberg |
 | HWP | **98.6** | 91.0 unhwp | **83.4** | 63.0 kordoc | 2.93 | **1.48** unhwp |
 | HWPX | **99.1** | 94.6 kordoc | **82.8** | 58.1 kordoc | 3.36 | **1.08** unhwp |
 | ODT | **99.0** | 97.2 kordoc | 86.4 | **93.1** kordoc | **2.78** | 2.84 Kreuzberg |
-| RTF | **99.5** | 95.9 LibreOffice | **72.9** | 49.0 LibreOffice | **3.27** | 9.00 Kreuzberg |
+| RTF | **99.5** | 97.6 Docling | **72.9** | 49.9 Docling | **3.27** | 9.00 Kreuzberg |
 | PDF | **67.5** | 63.8 pymupdf4llm | **70.1** | 67.8 Docling | **7.14** | 18.09 Kreuzberg |
 | PPTX | **97.4** | 89.0 Docling | **73.8** | 61.2 mineru | **2.57** | 2.72 Kreuzberg |
-| PPT | **98.1** | 74.1 LibreOffice | **65.4** | 63.0 mineru | **1.96** | 2.06 Kreuzberg |
-| ODP | **98.1** | 77.8 LibreOffice | **84.0** | 75.3 LibreOffice | **5.88** | 43.32 Extractous |
+| PPT | **98.1** | 88.4 Docling | **65.4** | 63.0 mineru | **1.96** | 2.06 Kreuzberg |
+| ODP | **98.1** | 88.9 Docling | **84.0** | 77.8 Docling | **5.88** | 43.32 Extractous |
 | XLSX | **99.9** | 87.0 MinerU | **86.8** | 60.4 kordoc | **1.85** | 2.20 Kreuzberg |
 | XLS | **96.7** | 89.1 MinerU | **84.3** | 59.7 Kreuzberg | 2.50 | **2.00** Kreuzberg |
 | ODS | **99.9** | 85.4 MinerU | **90.5** | 65.6 Kreuzberg | 2.08 | **1.96** Kreuzberg |
 | CSV | **100.0** | **100.0** Unstructured | **96.2** | 75.5 Kreuzberg | **0.62** | 1.55 Kreuzberg |
 | HTML | **99.9** | 94.8 Pandoc | **77.6** | 63.0 Docling | **3.50** | 5.24 Kreuzberg |
 | EPUB | **99.7** | 94.9 Pandoc | **82.1** | 59.4 mineru | 1.93 | **1.19** Kreuzberg |
-| EML | **100.0** | 94.1 Extractous | **91.2** | 43.5 Kreuzberg | **2.39** | 14.22 Kreuzberg |
+| EML | **100.0** | 94.1 Extractous | **91.2** | 77.9 Docling | **2.39** | 10.16 Docling |
 | MSG | **98.2** | 59.3 Tika | **80.5** | 74.4 Tika | **2.78** | 8.00 MarkItDown |
-| Markdown | 99.9 | **100.0** MarkItDown | **93.2** | 91.7 MarkItDown | **1.22** | 1.72 Kreuzberg |
-| TXT | **100.0** | **100.0** MarkItDown | **78.6** | 63.1 MarkItDown | **0.91** | 1.58 Kreuzberg |
-| **평균** | **97.4** | | **81.7** | 65.0 | **2.4** | |
+| Markdown | **100.0** | **100.0** MarkItDown | **93.2** | 91.7 MarkItDown | **1.36** | 1.72 Kreuzberg |
+| TXT | **100.0** | **100.0** MarkItDown | **78.6** | 63.4 Docling | **0.91** | 1.58 Kreuzberg |
+| **평균** | **97.4** | | **81.7** | 66.9 | **2.4** | |
 
 - **만든 문서:** 자체 생성기로 만든 1,679개라 정답이 정확합니다. PDF의 3분의 1은 스캔본이라 OCR 없이는 어떤 파서도 읽지 못합니다.
 - **실제 문서:** 웹과 공공데이터 포털에서 모은 1,334개입니다. 일곱 가지 표준 지표로 더 까다롭게 채점해 전체적으로 점수가 낮습니다.
-- **속도:** 포맷마다 문서 10개의 중앙값이고, CPU 코어 1개를 썼습니다. 프로그램 시작 시간은 뺐지만, 파일마다 새로 켜야 하는 Tika와 LibreOffice는 포함했습니다. 평균은 기하평균입니다.
+- **속도:** 포맷마다 문서 10개의 중앙값이고, CPU 코어 1개를 썼습니다. 프로그램 시작 시간은 뺐지만, 파일마다 새로 켜야 하는 Tika, LibreOffice, officeparser, kordoc은 포함했습니다. 평균은 기하평균입니다.
 - **한 포맷 전용 도구:** PDF의 pypdfium2(4.4ms)와 HTML의 inscriptis(2.3ms)는 AtParser보다 빠르지만 구조는 덜 살립니다.
 - **XLS:** 도형이 든 파일은 LibreOffice가 있어야 합니다. 설치하면 점수가 96.7에서 99.7로 오릅니다.
 
@@ -207,10 +233,10 @@ NVIDIA GPU와 디스크 약 10GB(패키지 8GB, 모델 1.7GB)가 필요합니다
 | Extractous | 20 | **81.7** | 44.0 | **2.4** | 23.0 |
 | Tika | 20 | **81.7** | 45.4 | **2.5** | 2,707.3 |
 | Unstructured | 16 | **80.8** | 45.4 | **2.2** | 54.3 |
-| LibreOffice | 13 | **81.6** | 52.8 | **2.5** | 962.3 |
+| LibreOffice | 16 | **81.9** | 53.9 | **2.3** | 913.3 |
 | MarkItDown | 11 | **82.0** | 55.9 | **2.1** | 20.3 |
 | Pandoc | 10 | **82.7** | 61.3 | **1.9** | 26.4 |
-| Docling | 7 | **82.4** | 61.3 | **2.2** | 64.8 |
+| Docling | 18 | **81.5** | 60.6 | **2.4** | 86.6 |
 | MinerU | 13 | **81.1** | 58.0 | – | – |
 
 ### 검색
@@ -301,6 +327,7 @@ NVIDIA GPU와 디스크 약 10GB(패키지 8GB, 모델 1.7GB)가 필요합니다
 
 - **실제 문서의 출처:** Common Crawl, 한국·영국·아일랜드·캐나다·호주의 공공데이터 포털, Zenodo, 오픈소스 도구의 시험 파일, 공개 메일 모음, 저작권이 끝난 책
 - **공정성:** 시험 정답으로 파서를 조정하지 않았습니다. 모든 파서에 같은 파일을 주고 결과도 같은 방식으로 정리했으며, 지원하는 포맷만 채점했습니다. 오류가 나거나 빈 결과가 나오면 0점입니다. 실제 문서 시험의 예외는 두 가지입니다. kordoc은 PDF로 시험하지 않았고, 엑셀 1개(파서 5개)와 전자책 2개(파서 1개)는 채점이 너무 오래 걸려 해당 파서의 평균에서 뺐습니다.
+- **검색 시험:** Docling, kordoc, officeparser, LibreOffice가 더 읽을 수 있다고 나중에 확인한 포맷은 정확도와 속도에는 넣었지만 검색 시험에는 아직 넣지 못했습니다.
 - **한계:** 시험을 저희가 직접 만들었고, 만든 문서에는 저희가 생각하는 좋은 문서 기준이 들어 있습니다. 가지고 계신 파일로도 확인해 보세요. MinerU는 속도를 재지 않아 속도 비교에 없습니다.
 - **비공개 이유:** 실제 문서는 저작권이 원작자에게 있고 개인정보가 든 것도 있어, 결과만 공개합니다.
 
