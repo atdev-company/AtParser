@@ -19,7 +19,7 @@ One function, no GPU, <b>2.4 ms</b> per file on average.</p>
 <td width="25%" valign="top"><b>Most accurate</b><br><br><b>97.4</b> on average over 20 formats, first or joint first in every one. On real files <b>81.7</b>, first in 19 of 20</td>
 <td width="25%" valign="top"><b>Tables stay tables</b><br><br>Merged cells and multi-row headers survive. XLSX <b>99.9</b>, next best 87.0. ODS <b>99.9</b>, next best 85.4</td>
 <td width="25%" valign="top"><b>Reads Korean HWP files</b><br><br>HWP <b>98.6</b> and HWPX <b>99.1</b>, without Hancom Office. On real government files <b>83</b>, next best 52</td>
-<td width="25%" valign="top"><b>Fastest where it counts</b><br><br><b>Fastest in 14 of 20</b> formats among multi-format parsers. Excel <b>1.9 ms</b>, Word 3.1 ms, PDF 7.1 ms of CPU time</td>
+<td width="25%" valign="top"><b>Fastest where it counts</b><br><br><b>Fastest in 14 of 20</b> formats among multi-format parsers, second in the other 6. Excel <b>1.9 ms</b>, Word 3.1 ms, PDF 7.1 ms of CPU time</td>
 </tr>
 <tr>
 <td width="25%" valign="top"><b>Made for RAG</b><br><br>In a strict search test the right passage comes first <b>80.4%</b> of the time, on average over 19 formats. The best other parser of each format averages 74.9%</td>
