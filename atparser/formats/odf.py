@@ -642,6 +642,7 @@ class OdfReader:
             disp = (self.st.prop(sname, "display") or "").lower()
             if disp in ("title",) and "outline" not in blk:
                 blk["outline"] = 1
+                blk["_titled"] = True
             if blk is not None and ln(p) == "p" and "outline" not in blk and _hc_odf("odtuntitle"):
                 _s, _seen = sname, set()
                 while _s and _s in self.st.st and _s not in _seen:

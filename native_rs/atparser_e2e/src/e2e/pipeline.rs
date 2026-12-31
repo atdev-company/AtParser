@@ -231,7 +231,7 @@ fn finish0(ro: ReadOut, path: &str, fmt: &str, opts: &E2eOpts, user_over: &HashM
         }
         return super::pipeline_pt::passthrough(pt, path, &fmt, opts, warnings, pagehf_cfg, pagehf_none, metastd, mark);
     }
-    let pseudofn = hc.on_cfg("pseudofn")?;
+    let pseudofn = hc.on_cfg("pseudofn")? && (!ro.keep_sup || user_over.contains_key("pseudofn"));
     let markfn = fmt == "pptx" && hc.on_cfg("starfn")?;
     let alpha = matches!(fmt.as_str(), "odt" | "docx" | "rtf" | "doc") && hc.on_cfg("odtalpha")?;
     let ir0 = std::mem::take(&mut ro.ir);
@@ -258,8 +258,7 @@ fn finish0(ro: ReadOut, path: &str, fmt: &str, opts: &E2eOpts, user_over: &HashM
             if opts.cfg_user.items.iter().any(|e| e.0 == "_context_later" || e.0.starts_with("hc_sheet")) {
                 bail!("context marks: cfg override");
             }
-            let bv = tail::ToV::new(&cx.ir).val(&Val::List(blocks), 0)?;
-            for (i, k, v) in super::marks::sheet(&mut cx.hc, path, &fmt, &bv, mode)? {
+            for (i, k, v) in super::marks::sheet_tree(&mut cx.hc, path, &fmt, &cx.ir, blocks, mode)? {
                 let n = crate::tir::api::node(&cx.ir.list(blocks)[i])?;
                 let v = match v {
                     V::Str(t) => vstr(&t),

@@ -350,6 +350,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(e2e_read, m)?)?;
     m.add_function(wrap_pyfunction!(e2e_times, m)?)?;
     m.add_function(wrap_pyfunction!(super::compact::e2e_compact, m)?)?;
+    m.add_function(wrap_pyfunction!(super::compact::e2e_covered, m)?)?;
     m.add_function(wrap_pyfunction!(super::compact::e2e_nest, m)?)?;
     m.add_function(wrap_pyfunction!(e2e_set_pyreader, m)?)?;
     m.add_function(wrap_pyfunction!(e2e_set_toc, m)?)?;

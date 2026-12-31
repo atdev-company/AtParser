@@ -96,7 +96,7 @@ _LINKING = frozenset("a an and as at by for from in of on or the to with - â€“ â
 
 def _shared(lines):
     ls = [x.split() for x in lines if x and title_like(x)]
-    for first in {x[0] for x in ls}:
+    for first in dict.fromkeys(x[0] for x in ls):  # document order, the same in every run
         g = [x for x in ls if x[0] == first]
         if len(g) < 2 or 2 * len(g) < len(ls):
             continue

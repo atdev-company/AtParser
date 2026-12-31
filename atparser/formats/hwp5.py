@@ -729,7 +729,8 @@ class Hwp5Reader:
                     ctx.fill_stack.pop()
                 filled = self.fills[bfi - 1] if 1 <= bfi <= len(self.fills) else False
                 ctx.fill_stack.append(filled or ctx.fill_stack[-1])
-                cur = {"r": r, "c": c, "rs": max(1, rs), "cs": max(1, cs), "header": False, "kids": [], "_filled": filled, "w": cw, "pad": pad,
+                title = len(dd) >= 8 and struct.unpack_from("<I", dd, 4)[0] >> 18 & 1 == 1      # title cell, as header="1" in hwpx
+                cur = {"r": r, "c": c, "rs": max(1, rs), "cs": max(1, cs), "header": title, "kids": [], "_filled": filled, "w": cw, "pad": pad,
                        "bv": self.borders[bfi - 1] if 1 <= bfi <= len(self.borders) else None,
                        "tint": self.tints[bfi - 1] if 1 <= bfi <= len(self.tints) else None}
                 cells.append(cur)

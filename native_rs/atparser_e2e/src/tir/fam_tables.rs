@@ -146,16 +146,23 @@ pub(super) fn ncols_or(ir: &Ir, t: NId, cells: &[NId], cs_get: bool) -> R<i64> {
     best.ok_or_else(|| Bail("max() empty".into()))
 }
 
+pub(super) fn kid_refs(ir: &Ir, c: NId) -> R<&[Val]> {
+    match ir.get(c, KIDS) {
+        None => Ok(&[]),
+        Some(Val::List(l)) => Ok(ir.list(*l)),
+        _ => bail("kids type"),
+    }
+}
 pub fn has_content(ir: &Ir, cell: NId) -> R<bool> {
-    for k in kid_vals(ir, cell)? {
-        let kn = node(&k)?;
-        if t_eq(ir, &k, "p")? && !strip(ir.str_or(kn, TEXT, "")?).is_empty() && !matches!(ir.get(kn, ROLE), Some(Val::Str(r)) if &**r == "comment") {
+    for k in kid_refs(ir, cell)? {
+        let kn = node(k)?;
+        if t_eq(ir, k, "p")? && !strip(ir.str_or(kn, TEXT, "")?).is_empty() && !matches!(ir.get(kn, ROLE), Some(Val::Str(r)) if &**r == "comment") {
             return Ok(true);
         }
-        if t_in(ir, &k, &["table", "figure", "eq"])? {
+        if t_in(ir, k, &["table", "figure", "eq"])? {
             return Ok(true);
         }
-        if t_eq(ir, &k, "box")? && has_content(ir, kn)? {
+        if t_eq(ir, k, "box")? && has_content(ir, kn)? {
             return Ok(true);
         }
     }

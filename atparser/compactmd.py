@@ -96,7 +96,14 @@ def run(convert, path, out_dir, page_md, fmt, cfg, log, trace, use_vlm, mode, mo
     sheet = is_sheet(stats.get("format"))
     kind = chosen(kind, stats.get("format"))
     if done and kind == "compact_tables":
-        return doc, page_mds, stats
+        for p in (os.path.join(out_dir, os.path.splitext(os.path.basename(path))[0] + ".md"), page_md):
+            if p:
+                old = _text(p, kept)
+                new = covered(old)
+                if new != old:
+                    with open(p, "w", encoding="utf-8", newline="") as f:
+                        f.write(new)
+        return doc, page_mds and [(n, covered(m)) for n, m in page_mds], stats
 
     def compact(text, pictures, _c=globals()["compact"]):
         return _images(text, _fences(text), 0) if done else _c(text, pictures, sheet)
@@ -107,7 +114,7 @@ def run(convert, path, out_dir, page_md, fmt, cfg, log, trace, use_vlm, mode, mo
             if short:
                 text = short_sources(text, stats["format"], counters)
             if kind != "html":
-                text = compact(text, kind == "compact")
+                text = covered(compact(text, kind == "compact"))
             return nest(text) if lists else text
         for p in (os.path.join(out_dir, os.path.splitext(os.path.basename(path))[0] + ".md"), page_md):
             if p:
@@ -215,6 +222,69 @@ def compact(text, pictures=True, sheet=False):
             out.append("\n" + (pre.rstrip() if below.lstrip().startswith(">") else ""))
         pos = end
     out.append(_images(text[pos:], fences, pos) if pictures else text[pos:])
+    return "".join(out)
+
+
+# A cell that spans rows is written once, so a later row of an HTML table does not say which group it belongs to.
+# A comment at the head of each covered row repeats it; the table itself is unchanged.
+_TR = re.compile(r"<tr>(.*?)</tr>", re.S)
+_SPANCELL = re.compile(r'<(t[dh])((?: [a-z]+="[0-9]+")*)>(.*?)</\1>', re.S)
+_NOTEGAP = re.compile(r"<[^<>]*>|--")
+
+
+def _span(attrs, name):
+    m = re.search(' %s="([0-9]+)"' % name, attrs)
+    return min(int(m[1]), 1000000) if m else 1
+
+
+def _notes(t):
+    """[(offset of a covered row's content, comment)] for one table; [] if any row or cell is written another way."""
+    if "rowspan=" not in t or not t.startswith("<table>") or "<table" in t[7:]:
+        return []
+    rows = list(_TR.finditer(t))
+    cells = [_SPANCELL.findall(r[1]) for r in rows]
+    if len(rows) != t.count("<tr") or sum(map(len, cells)) != t.count("<td") + t.count("<th") - t.count("<thead"):
+        return []
+    out, open_ = [], {}                      # column -> (rows still covered, text, columns wide)
+    for row, new in zip(rows, cells):
+        c, k, covered = 0, 0, []
+        while True:
+            if c in open_:
+                left, tx, wide = open_.pop(c)
+                covered.append(tx)
+                if left > 1:
+                    open_[c] = (left - 1, tx, wide)
+                c += wide
+            elif k < len(new):
+                _, attrs, tx = new[k]
+                k += 1
+                down, wide = _span(attrs, "rowspan"), _span(attrs, "colspan")
+                if down > 1:
+                    open_[c] = (down - 1, tx, wide)
+                c += wide
+            else:
+                later = [x for x in open_ if x > c]
+                if not later:
+                    break
+                c = min(later)
+        words = dict.fromkeys(" ".join(_NOTEGAP.sub(" ", x).split()) for x in covered)
+        note = " ".join(x for x in words if 0 < len(x) <= 200)      # a long text is not a label
+        if note and not row[1].startswith("<!--"):
+            out.append((row.start(1), "<!-- %s -->" % note))
+    return out
+
+
+def covered(text):
+    if "rowspan=" not in text:
+        return text
+    fences = _fences(text)
+    code = [m.span() for m in _CODESPAN.finditer(text)] if "`" in text else []
+    out, pos = [], 0
+    for a, b in _spans(_TBL, text, "<table", fences, code):
+        for at, note in _notes(text[a:b]):
+            out += (text[pos:a + at], note)
+            pos = a + at
+    out.append(text[pos:])
     return "".join(out)
 
 

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 주식회사 앳데브 (ATDEV) (https://www.atdev.co.kr)
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 use crate::tir::hc::Hc;
+use crate::tir::ir::{Ir, LId, Val};
 use crate::util::{Bail, R};
 use crate::val::V;
 use pyo3::prelude::*;
@@ -126,14 +127,18 @@ fn title_property(path: &str, fmt: &str) -> R<String> {
     .map_err(|e| Bail(format!("sheet mark: {}", e).chars().take(60).collect()))
 }
 
-pub fn sheet(hc: &mut Hc, path: &str, fmt: &str, blocks: &V, mode: &str) -> R<Vec<(usize, &'static str, V)>> {
-    let opts = crate::xlsx::mark::Opts {
+fn sheet_opts(hc: &mut Hc, mode: &str) -> R<crate::xlsx::mark::Opts> {
+    Ok(crate::xlsx::mark::Opts {
         title_only: mode == "title",
         in_long: hc.on("sheetmarklong")?,
         issuer: hc.on("sheetissuer")?,
         single: hc.on("sheetsingle")?,
         line: hc.on("sheetorgline")?,
-    };
+    })
+}
+
+pub fn sheet(hc: &mut Hc, path: &str, fmt: &str, blocks: &V, mode: &str) -> R<Vec<(usize, &'static str, V)>> {
+    let opts = sheet_opts(hc, mode)?;
     let native = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| sheet_native(blocks, &opts, &mut || title_property(path, fmt))));
     match native {
         Ok(Ok(m)) => Ok(m),
@@ -141,8 +146,28 @@ pub fn sheet(hc: &mut Hc, path: &str, fmt: &str, blocks: &V, mode: &str) -> R<Ve
     }
 }
 
+/// `sheet` on the tree itself: the whole-document copy is made only when the direct reading does not succeed.
+pub fn sheet_tree(hc: &mut Hc, path: &str, fmt: &str, ir: &Ir, blocks: LId, mode: &str) -> R<Vec<(usize, &'static str, V)>> {
+    let opts = sheet_opts(hc, mode)?;
+    let direct = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let mut tv = super::tail::ToV::new(ir);
+        let typed = crate::xlsx::mkutil::blocks_ir(ir, blocks, |x| tv.val(x, 0))?;
+        mark_typed(&typed, &opts, &mut || title_property(path, fmt))
+    }));
+    match direct {
+        Ok(Ok(m)) => Ok(m),
+        _ => {
+            let bv = super::tail::ToV::new(ir).val(&Val::List(blocks), 0)?;
+            sheet(hc, path, fmt, &bv, mode)
+        }
+    }
+}
+
 pub fn sheet_native(blocks: &V, opts: &crate::xlsx::mark::Opts, prop: &mut crate::xlsx::mark::Prop) -> R<Vec<(usize, &'static str, V)>> {
-    let typed = crate::xlsx::mkutil::blocks(blocks)?;
+    mark_typed(&crate::xlsx::mkutil::blocks(blocks)?, opts, prop)
+}
+
+fn mark_typed(typed: &[crate::xlsx::mkutil::Blk], opts: &crate::xlsx::mark::Opts, prop: &mut crate::xlsx::mark::Prop) -> R<Vec<(usize, &'static str, V)>> {
     let mut memo: Option<String> = None;
     let mut cached = || -> R<String> {
         if memo.is_none() {
@@ -150,7 +175,7 @@ pub fn sheet_native(blocks: &V, opts: &crate::xlsx::mark::Opts, prop: &mut crate
         }
         Ok(memo.clone().unwrap_or_default())
     };
-    Ok(crate::xlsx::mark::mark(&typed, &mut cached, opts)?.out)
+    Ok(crate::xlsx::mark::mark(typed, &mut cached, opts)?.out)
 }
 
 fn sheet_python(path: &str, fmt: &str, blocks: &V, mode: &str) -> R<Vec<(usize, &'static str, V)>> {

@@ -4,6 +4,8 @@ use crate::headtree::is_digit_py;
 use crate::rxe::{is_alnum, is_digit_re, is_word};
 use crate::structure::pylower::lower_full;
 use crate::util::*;
+use crate::tir::ir::{Ir, LId, NId, Val};
+use crate::tir::sym::sym;
 use crate::val::V;
 
 macro_rules! rx {
@@ -214,6 +216,85 @@ pub fn blocks(v: &V) -> R<Vec<Blk>> {
             row0: int_of(&b, "row0")?,
             rows,
             v: b,
+        });
+    }
+    Ok(out)
+}
+/// The same blocks read straight from the tree, without copying the tables out of it first. Only a paragraph keeps its
+/// dict (`v`): the marks look at nothing else of a block, and a paragraph can only equal a paragraph.
+/// Err for anything `blocks` would refuse or that is not a plain tree: the caller then copies and uses `blocks`.
+pub fn blocks_ir(ir: &Ir, list: LId, mut dict_of: impl FnMut(&Val) -> R<V>) -> R<Vec<Blk>> {
+    fn node(v: &Val) -> R<NId> {
+        match v {
+            Val::Node(n) => Ok(*n),
+            _ => Err(Bail("sheet mark: not a dict".into())),
+        }
+    }
+    fn seq<'a>(ir: &'a Ir, v: Option<&'a Val>) -> R<&'a [Val]> {
+        Ok(match v {
+            Some(Val::List(l)) => ir.list(*l),
+            Some(Val::Tuple(t)) => t,
+            None | Some(Val::None) => &[],
+            _ => return Err(Bail("sheet mark: sequence".into())),
+        })
+    }
+    let text_of = |n: NId| -> R<String> {
+        Ok(match ir.get(n, sym("text")) {
+            None | Some(Val::None) => String::new(),
+            Some(Val::Str(s)) => s.to_string(),
+            Some(_) => return Err(Bail("sheet mark: text".into())),
+        })
+    };
+    let int_of = |n: NId, k| -> R<Option<i64>> {
+        Ok(match ir.get(n, k) {
+            None | Some(Val::None) => None,
+            Some(Val::Int(i)) => Some(*i),
+            Some(_) => return Err(Bail("sheet mark: number".into())),
+        })
+    };
+    let flag = |n: NId, k| ir.get(n, k).is_some_and(|x| ir.truthy(x));
+    let kind = |n: NId| match ir.get(n, sym("t")) {
+        Some(Val::Str(s)) if &**s == "p" => T::P,
+        Some(Val::Str(s)) if &**s == "table" => T::Table,
+        Some(Val::Str(s)) if &**s == "figure" => T::Figure,
+        _ => T::Other,
+    };
+    let (rows_k, kids_k, c_k, rs_k, header_k) = (sym("rows"), sym("kids"), sym("c"), sym("rs"), sym("header"));
+    let (name_k, card_k, note_k, box_k) = (sym("sheet_name"), sym("sheet_card"), sym("sheet_note"), sym("textbox"));
+    let (of_k, id_k, row0_k) = (sym("cap_of"), sym("cap_id"), sym("row0"));
+    let mut out = Vec::with_capacity(ir.list(list).len());
+    for x in ir.list(list) {
+        let b = node(x)?;
+        let t = kind(b);
+        let mut rows = vec![];
+        if t == T::Table {
+            for r in seq(ir, ir.get(b, rows_k))? {
+                let cells = seq(ir, Some(r))?;
+                let mut row = Vec::with_capacity(cells.len());
+                for c in cells {
+                    let c = node(c)?;
+                    let mut kids = vec![];
+                    for k in seq(ir, ir.get(c, kids_k))? {
+                        let k = node(k)?;
+                        kids.push((kind(k) == T::P, text_of(k)?));
+                    }
+                    row.push(Cell { c: int_of(c, c_k)?, rs: int_of(c, rs_k)?.filter(|x| *x != 0).unwrap_or(1), header: flag(c, header_k), kids });
+                }
+                rows.push(row);
+            }
+        }
+        out.push(Blk {
+            t,
+            text: text_of(b)?,
+            sheet_name: flag(b, name_k),
+            sheet_card: flag(b, card_k),
+            sheet_note: flag(b, note_k),
+            textbox: flag(b, box_k),
+            cap_of: int_of(b, of_k)?,
+            cap_id: int_of(b, id_k)?,
+            row0: int_of(b, row0_k)?,
+            rows,
+            v: if t == T::P { dict_of(x)? } else { V::None },
         });
     }
     Ok(out)

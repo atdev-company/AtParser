@@ -147,6 +147,17 @@ def _compact_in_rust(rs):
         return python(text, pictures, sheet)
     compact.python = python
     compactmd.compact = compact
+    if hasattr(rs, "e2e_covered"):
+        notes = compactmd.covered
+
+        def covered(text):
+            try:
+                out = rs.e2e_covered(text)
+            except UnicodeError:
+                out = None
+            return notes(text) if out is None else out
+        covered.python = notes
+        compactmd.covered = covered
     if hasattr(rs, "e2e_nest"):
         lists = compactmd.nest
 

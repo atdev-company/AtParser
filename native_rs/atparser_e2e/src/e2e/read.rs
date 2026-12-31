@@ -75,10 +75,12 @@ pub struct ReadOut {
     pub chrome: Vec<(String, String)>,
     pub md_only: bool,
     pub no_retry_alt: bool,
+    /// the reader raised superscript runs itself: they are not footnote marks to resolve
+    pub keep_sup: bool,
 }
 impl ReadOut {
     pub fn new(ir: Ir, blocks: LId) -> ReadOut {
-        ReadOut { ir, blocks, fmt: None, meta: vec![], n_pages: None, page_wh: None, comments: vec![], warnings: vec![], notes: None, toc: None, cfg: vec![], md_override: None, passthrough: None, zip_events: 0, chrome: vec![], md_only: false, no_retry_alt: false }
+        ReadOut { ir, blocks, fmt: None, meta: vec![], n_pages: None, page_wh: None, comments: vec![], warnings: vec![], notes: None, toc: None, cfg: vec![], md_override: None, passthrough: None, zip_events: 0, chrome: vec![], md_only: false, no_retry_alt: false, keep_sup: false }
     }
 }
 pub type Reader = fn(&mut ReadCtx) -> R<ReadOut>;

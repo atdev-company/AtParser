@@ -80,7 +80,9 @@ fn dgroups(c: &[char]) -> Option<usize> {
 }
 pub fn rx21(s: &str) -> bool {
     let c: Vec<char> = s.chars().collect();
-    dgroups(&c) == Some(c.len())
+    // a full number may close with a dot ("1.2."); a single number with a dot is read by rx19
+    let n = c.len();
+    dgroups(&c).is_some_and(|i| i == n || i + 1 == n && c[i] == '.' && c[..i].contains(&'.'))
 }
 pub fn rx15(s: &str) -> bool {
     let c: Vec<char> = s.chars().collect();

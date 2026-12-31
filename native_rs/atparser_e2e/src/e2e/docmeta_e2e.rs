@@ -284,7 +284,7 @@ pub fn title(path: &str, fmt: &str) -> R<Option<String>> {
             let x = docmeta2::ooxml_x(&z, fmt)?;
             from_meta(&x.m, x.slide_count, x.sheet_count, x.sheet_names)
         }
-        "ods" => docmeta2::odf::odf(path, fmt)?,
+        "ods" => docmeta2::odf::odf_meta(path)?,
         "xls" => docmeta2::ole::ole2(path, fmt)?,
         _ => bail!("title: format"),
     };

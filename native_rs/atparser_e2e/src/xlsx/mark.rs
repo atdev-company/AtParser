@@ -190,7 +190,6 @@ fn related(a: &str, b: &str) -> bool {
 }
 
 fn shared(lines: &[Option<String>]) -> R<Option<String>> {
-    let mut found: Option<String> = None;
     let ls: Vec<Vec<&str>> = lines.iter().flatten().filter(|x| !x.is_empty() && title_like(x)).map(|x| split(x)).collect();
     let mut seen = HashSet::new();
     for first in ls.iter().filter_map(|x| x.first().copied()) {
@@ -215,13 +214,11 @@ fn shared(lines: &[Option<String>]) -> R<Option<String>> {
         let joined = w.join(" ");
         let t = rstrip_c(&joined, " :,;-–—");
         if w.len() >= 2 && n(t) >= 8 && names_workbook(Some(t)) {
-            if found.as_deref().is_some_and(|f| f != t) {
-                return Err(crate::util::Bail("sheet mark: shared title tie".into()));
-            }
-            found = Some(t.to_string());
+            // two such beginnings: the one seen first in the workbook
+            return Ok(Some(t.to_string()));
         }
     }
-    Ok(found)
+    Ok(None)
 }
 
 pub(crate) fn tokens(t: &str) -> f64 {

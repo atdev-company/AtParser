@@ -43,6 +43,7 @@ pub struct Rx {
     names: Vec<(String, usize)>,
     anchored: bool,
     pre: Option<Box<Pre>>,
+    need: Option<Box<Pre>>,
     plus: bool,
     pat: String,
 }
@@ -140,9 +141,19 @@ impl Pre {
         if starts(node, icase, &mut items)? {
             return None;
         }
+        Some(Pre::of(items, icase))
+    }
+    /// Characters of which every match holds at least one: a text without any of them has no match.
+    fn need(node: &Node, icase: bool) -> Option<Box<Pre>> {
+        Some(Pre::of(needs(node)?.1, icase))
+    }
+    fn of(items: Vec<Item>, icase: bool) -> Box<Pre> {
         let set = Set { neg: false, items };
         let ascii = (0u8..128).filter(|&b| set.has(b as char, icase)).fold(0u128, |m, b| m | 1 << b);
-        Some(Box::new(Pre { ascii, set, icase }))
+        Box::new(Pre { ascii, set, icase })
+    }
+    fn found(&self, s: &str) -> bool {
+        s.chars().any(|c| self.may(c))
     }
     #[inline]
     fn may(&self, c: char) -> bool {
@@ -164,6 +175,36 @@ impl Item {
             Item::Word => Item::Word,
             Item::NWord => Item::NWord,
         }
+    }
+}
+/// (how common, items): the narrowest set of which every match of n must contain a character; None when there is none.
+fn needs(n: &Node) -> Option<(u64, Vec<Item>)> {
+    match n {
+        Node::Lit(c) => Some((1, vec![Item::R(*c, *c)])),
+        Node::Set(st) if !st.neg => {
+            let mut size = 0u64;
+            for i in &st.items {
+                size += match i {
+                    Item::R(a, b) => (*b as u64).saturating_sub(*a as u64) + 1,
+                    Item::Digit => 30,
+                    _ => return None,
+                };
+            }
+            Some((size, st.items.iter().map(Item::copy).collect()))
+        }
+        Node::Group(inner, _) => needs(inner),
+        Node::Seq(v) => v.iter().filter_map(needs).min_by_key(|x| x.0),
+        Node::Rep(inner, mn, _, _) if *mn >= 1 => needs(inner),
+        Node::Alt(v) => {
+            let (mut size, mut items) = (0u64, vec![]);
+            for a in v {
+                let (n, i) = needs(a)?;
+                size = size.saturating_add(n);
+                items.extend(i);
+            }
+            (items.len() <= 64).then_some((size, items))
+        }
+        _ => None,
     }
 }
 /// Adds the possible first characters of n to out; Some(true) when n can also match nothing; None when unknown.
@@ -722,8 +763,9 @@ impl Rx {
             _ => false,
         };
         let pre = Pre::new(&node, icase);
+        let need = Pre::need(&node, icase);
         let plus = !icase && ncap == 0 && plus_set(&node);
-        Rx { node, ncap, icase, dotall, multi, names, anchored, pre, plus, pat: pat.to_string() }
+        Rx { node, ncap, icase, dotall, multi, names, anchored, pre, need, plus, pat: pat.to_string() }
     }
     pub fn pattern(&self) -> &str {
         &self.pat
@@ -812,6 +854,11 @@ impl Rx {
                     }
                 }
                 return Some(vec![Some((a, e))]);
+            }
+        }
+        if let Some(need) = &self.need {
+            if !need.found(&s[from..]) {
+                return None;
             }
         }
         let mut p = from;

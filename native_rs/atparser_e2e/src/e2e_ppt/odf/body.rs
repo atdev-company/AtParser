@@ -413,7 +413,7 @@ impl<'a> Rdr<'a> {
         Ok(None)
     }
 
-    fn place_at(&self, sh: N<'_>) -> R<Option<V>> {
+    pub(super) fn place_at(&self, sh: N<'_>) -> R<Option<V>> {
         let v = [at(sh, "x"), at(sh, "y"), at(sh, "width"), at(sh, "height")];
         if v.iter().any(|x| x.is_none()) {
             return Ok(None);

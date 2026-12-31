@@ -15,7 +15,7 @@ use std::rc::Rc;
 pub struct K {
     t: Sym, text: Sym, role: Sym, page: Sym, links: Sym, style: Sym, pinfo: Sym, size: Sym, bold: Sym, italic: Sym, font: Sym, underline: Sym,
     left: Sym, align: Sym, style_name: Sym, pstyle: Sym, cols: Sym, outline: Sym, authlv: Sym, list: Sym, inh_outline: Sym, xf_outline: Sym,
-    title_style: Sym, title_builtin: Sym, level: Sym, ordered: Sym, marker: Sym, explicit: Sym, pbrk: Sym, gapn: Sym, gappb: Sym, rows: Sym,
+    title_style: Sym, title_builtin: Sym, titled: Sym, level: Sym, ordered: Sym, marker: Sym, explicit: Sym, pbrk: Sym, gapn: Sym, gappb: Sym, rows: Sym,
     ncols: Sym, kind: Sym, r: Sym, c: Sym, rs: Sym, cs: Sym, header: Sym, kids: Sym, bv: Sym, shade: Sym, cont: Sym, shape: Sym, alt: Sym,
     src: Sym, hdr_rep: Sym, first_hf: Sym, mp_cand: Sym, bxn: Sym,
 }
@@ -26,7 +26,7 @@ impl K {
             size: sym("size"), bold: sym("bold"), italic: sym("italic"), font: sym("font"), underline: sym("underline"), left: sym("left"),
             align: sym("align"), style_name: sym("style_name"), pstyle: sym("pstyle"), cols: sym("cols"), outline: sym("outline"),
             authlv: sym("_authlv"), list: sym("list"), inh_outline: sym("inh_outline"), xf_outline: sym("xf_outline"), title_style: sym("title_style"),
-            title_builtin: sym("title_builtin"), level: sym("level"), ordered: sym("ordered"), marker: sym("marker"), explicit: sym("explicit"),
+            title_builtin: sym("title_builtin"), titled: sym("_titled"), level: sym("level"), ordered: sym("ordered"), marker: sym("marker"), explicit: sym("explicit"),
             pbrk: sym("pbrk"), gapn: sym("gapn"), gappb: sym("gappb"), rows: sym("rows"), ncols: sym("ncols"), kind: sym("kind"), r: sym("r"),
             c: sym("c"), rs: sym("rs"), cs: sym("cs"), header: sym("header"), kids: sym("kids"), bv: sym("bv"), shade: sym("shade"), cont: sym("cont"),
             shape: sym("shape"), alt: sym("alt"), src: sym("src"), hdr_rep: sym("hdr_rep"), first_hf: sym("first_hf"), mp_cand: sym("mp_cand"),
@@ -1252,6 +1252,7 @@ impl<'a> Rd<'a> {
                     Some(b) => {
                         if !self.ir.has(b, k.outline) {
                             self.ir.set(b, k.outline, Val::Int(1));
+                            self.ir.set(b, k.titled, Val::Bool(true));
                         }
                     }
                 }

@@ -33,6 +33,10 @@ fn tone(v: &Cell) -> R<u8> {
     if v.1 == b'e' {
         return Ok(b'v');
     }
+    // (ascii only: is_digits refuses other digits, and must still be asked about those)
+    if v.1 == b'n' && s.is_ascii() && !s.bytes().all(|c| c.is_ascii_digit()) {
+        return Ok(b'v');
+    }
     if v.1 == b'd' || dated_rx().is_match(s) && (v.1 != b'n' || is_digits(s)?) {
         return Ok(if v.1 == b'n' { b'y' } else { b'l' });
     }

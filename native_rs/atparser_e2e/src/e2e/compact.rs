@@ -725,6 +725,175 @@ pub fn e2e_compact(text: &str, pictures: bool) -> Option<String> {
     compact(text, pictures)
 }
 
+/// compactmd._SPANCELL at `p`: (attributes, text, end)
+fn span_cell(t: &str, p: usize) -> Option<(&str, &str, usize)> {
+    let tag = t.get(p + 1..p + 3)?;
+    if tag != "td" && tag != "th" {
+        return None;
+    }
+    let b = t.as_bytes();
+    let mut i = p + 3;
+    loop {
+        let mut j = i;
+        if b.get(j) != Some(&b' ') {
+            break;
+        }
+        j += 1;
+        let name = j;
+        while b.get(j).is_some_and(u8::is_ascii_lowercase) {
+            j += 1;
+        }
+        if j == name || !t[j..].starts_with("=\"") {
+            break;
+        }
+        j += 2;
+        let digits = j;
+        while b.get(j).is_some_and(u8::is_ascii_digit) {
+            j += 1;
+        }
+        if j == digits || b.get(j) != Some(&b'"') {
+            break;
+        }
+        i = j + 1;
+    }
+    if b.get(i) != Some(&b'>') {
+        return None;
+    }
+    let close = format!("</{}>", tag);
+    let e = i + 1 + t[i + 1..].find(&close)?;
+    Some((&t[p + 3..i], &t[i + 1..e], e + close.len()))
+}
+
+fn span_of(attrs: &str, name: &str) -> usize {
+    let key = format!(" {}=\"", name);
+    let Some(i) = attrs.find(&key) else { return 1 };
+    let mut n = 0usize;
+    for c in attrs[i + key.len()..].bytes().take_while(u8::is_ascii_digit) {
+        n = (n * 10 + (c - b'0') as usize).min(1_000_000);
+    }
+    n
+}
+
+fn note_words(x: &str) -> String {
+    let b = x.as_bytes();
+    let (mut s, mut last, mut i) = (String::with_capacity(x.len()), 0, 0);
+    while i < b.len() {
+        let end = if b[i] == b'<' {
+            x[i + 1..].find(['<', '>']).filter(|&k| b[i + 1 + k] == b'>').map(|k| i + k + 2)
+        } else if b[i] == b'-' && b.get(i + 1) == Some(&b'-') {
+            Some(i + 2)
+        } else {
+            None
+        };
+        match end {
+            Some(e) => {
+                s.push_str(&x[last..i]);
+                s.push(' ');
+                last = e;
+                i = e;
+            }
+            None => i += 1,
+        }
+    }
+    s.push_str(&x[last..]);
+    s.split(is_space).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+/// compactmd._notes: (offset of a covered row's content, comment) for one table
+fn notes(t: &str) -> Vec<(usize, String)> {
+    if !t.contains("rowspan=") || !t.starts_with("<table>") || t[7..].contains("<table") {
+        return vec![];
+    }
+    let mut rows: Vec<(usize, &str)> = vec![];
+    let mut at = 0;
+    while let Some(i) = t[at..].find("<tr>") {
+        let s = at + i + 4;
+        let Some(e) = t[s..].find("</tr>") else { break };
+        rows.push((s, &t[s..s + e]));
+        at = s + e + 5;
+    }
+    let cells: Vec<Vec<(&str, &str)>> = rows
+        .iter()
+        .map(|&(_, r)| {
+            let (mut out, mut at) = (vec![], 0);
+            while let Some(i) = r[at..].find('<') {
+                match span_cell(r, at + i) {
+                    Some((a, x, e)) => {
+                        out.push((a, x));
+                        at = e;
+                    }
+                    None => at += i + 1,
+                }
+            }
+            out
+        })
+        .collect();
+    let found: usize = cells.iter().map(Vec::len).sum();
+    let count = |x: &str| t.matches(x).count();
+    if rows.len() != count("<tr") || found + count("<thead") != count("<td") + count("<th") {
+        return vec![];
+    }
+    let mut out = vec![];
+    let mut open: std::collections::BTreeMap<usize, (usize, &str, usize)> = Default::default();
+    for (&(start, row), new) in rows.iter().zip(&cells) {
+        let (mut c, mut k) = (0usize, 0);
+        let mut covered: Vec<&str> = vec![];
+        loop {
+            if let Some((left, tx, wide)) = open.remove(&c) {
+                covered.push(tx);
+                if left > 1 {
+                    open.insert(c, (left - 1, tx, wide));
+                }
+                c += wide;
+            } else if k < new.len() {
+                let (attrs, tx) = new[k];
+                k += 1;
+                let (down, wide) = (span_of(attrs, "rowspan"), span_of(attrs, "colspan"));
+                if down > 1 {
+                    open.insert(c, (down - 1, tx, wide));
+                }
+                c += wide;
+            } else {
+                match open.range(c + 1..).next() {
+                    Some((&x, _)) => c = x,
+                    None => break,
+                }
+            }
+        }
+        let mut words: Vec<String> = vec![];
+        for x in covered {
+            let w = note_words(x);
+            if !w.is_empty() && w.chars().count() <= 200 && !words.contains(&w) {
+                words.push(w);
+            }
+        }
+        if !words.is_empty() && !row.starts_with("<!--") {
+            out.push((start, format!("<!-- {} -->", words.join(" "))));
+        }
+    }
+    out
+}
+
+#[pyo3::pyfunction]
+pub fn e2e_covered(text: &str) -> Option<String> {
+    if !text.contains("rowspan=") {
+        return Some(text.to_string());
+    }
+    let fences = fences(text);
+    let code = if text.contains('`') { code_spans(text) } else { vec![] };
+    let mut out = String::with_capacity(text.len());
+    let mut pos = 0;
+    for (a, b) in spans(text, "table", &[&fences, &code]) {
+        for (at, note) in notes(&text[a..b]) {
+            out.push_str(&text[pos..a + at]);
+            out.push_str(&note);
+            pos = a + at;
+        }
+    }
+    out.push_str(&text[pos..]);
+    Some(out)
+}
+
 /// listnest.nest: does a numbered item have an indented line under it at all?
 fn nest_needed(text: &str) -> bool {
     let mut under: Option<usize> = None;

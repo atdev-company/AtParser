@@ -882,6 +882,49 @@ pub fn read_odp(path: &str, hc: &dyn Hc) -> R<OdpOut> {
     })
 }
 
+/// The box block of a text box anchored in a spreadsheet (OdfReader.frame on a sheet). Only plain paragraphs: lists,
+/// tables, nested frames and capital styles read differently outside a presentation, so those are not taken here.
+/// `frame` is the frame's node in content.xml; this reader keeps its own parse of the two parts.
+pub fn sheet_textbox(zip: &crate::zipr::Zip, frame: roxmltree::NodeId, hc: &dyn Hc) -> R<Option<V>> {
+    let content = load_part(&zip.read("content.xml")?)?;
+    let styles = if zip.has("styles.xml") { Some(load_part(&zip.read("styles.xml")?)?) } else { None };
+    let croot: N = content.doc.root_element();
+    let sroot: Option<N> = styles.as_ref().map(|d| d.doc.root_element());
+    let Some(fr) = content.doc.get_node(frame) else { bail!("ods: frame text-box") };
+    let Some(tb) = fr.children().find(|x| x.is_element() && x.tag_name().name() == "text-box") else { bail!("ods: frame text-box") };
+    let plain = tb.children().filter(|x| x.is_element()).all(|x| x.tag_name().name() == "p")
+        && tb.descendants().skip(1).filter(|x| x.is_element()).all(|x| matches!(x.tag_name().name(), "p" | "span" | "s" | "tab" | "line-break" | "a"));
+    let caps = [Some(croot), sroot].into_iter().flatten().any(|r| r.descendants().any(|x| x.attributes().any(|a| matches!(a.name(), "text-transform" | "font-variant"))));
+    if !plain || caps {
+        bail!("ods: frame text-box");
+    }
+    let f = OFl::new(hc);
+    let st = Styles::new(&[sroot, Some(croot)], false, &f)?;
+    let mut rd = Rdr { z: zip, st, f, comments: vec![], warnings: vec![], lb: vec![[0, 0]], runs: vec![], ul: [0, 0], chk: false, fonts: vec![], enum_tail: false, npara: 0, hooks: None, styles_root: sroot, content: croot };
+    let mut ctx = Ctx::new();
+    ctx.nonum = 1;
+    let mut kids: Vec<V> = vec![];
+    rd.container(Some(tb), &mut ctx, &mut kids)?;
+    if ctx.page != 1 || !ctx.notes.is_empty() || !rd.comments.is_empty() || !rd.warnings.is_empty() {
+        bail!("ods: frame text-box");
+    }
+    if kids.is_empty() {
+        return Ok(None);
+    }
+    let filled = |x: &V| x.get("text").is_some_and(|t| matches!(t, V::Str(ref s) if !strip(s).is_empty()));
+    let para = |x: &V| x.get("t").is_some_and(|t| matches!(t, V::Str(ref s) if &**s == "p"));
+    let ne: Vec<&V> = kids.iter().filter(|x| para(x) && filled(x)).collect();
+    if ne.len() == 1 && kids.iter().all(|x| x.ptr_eq(ne[0]) || (para(x) && !filled(x))) && rd.f.odttitlebox {
+        ne[0].set("_bxn", V::Int(1));
+    }
+    rd.npara = 0;
+    let b = dict(vec![("t", V::Str("box".into())), ("kids", list(kids)), ("shape", V::Str("textbox".into())), ("page", V::Int(1))]);
+    if let Some(a) = rd.place_at(fr)? {
+        b.set("at", a);
+    }
+    Ok(Some(b))
+}
+
 thread_local! {
     static LAST: std::cell::RefCell<String> = std::cell::RefCell::new(String::new());
 }

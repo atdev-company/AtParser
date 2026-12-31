@@ -1042,13 +1042,14 @@ impl<'a> Hwp5<'a> {
                 } else {
                     Val::None
                 };
+                let title = dd.len() >= 8 && (u32::from_le_bytes([dd[4], dd[5], dd[6], dd[7]]) >> 18) & 1 == 1;
                 let kids = self.ir.new_list(vec![]);
                 let cn = self.ir.new_node(vec![
                     (kk.r, Val::Int(r)),
                     (kk.c, Val::Int(c)),
                     (kk.rs, Val::Int(rs.max(1))),
                     (kk.cs, Val::Int(cs.max(1))),
-                    (kk.header, Val::Bool(false)),
+                    (kk.header, Val::Bool(title)),
                     (kk.kids, Val::List(kids)),
                     (kk.filled, Val::Bool(filled)),
                     (kk.w, cw),

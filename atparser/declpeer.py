@@ -265,7 +265,7 @@ def levels(heads, body):
             near[k, _caps(b.get("text")), align(b)] = b["level"]
             if family(b.get("text")):
                 number[k] = b["level"]
-        if b.get("_peer") and not b.get("_authlv"):
+        if b.get("_peer") and not b.get("_authlv") and not b.get("_titled"):
             over = [p for p in path if stronger(p[1], k)]
             floor = over[-1][0] + 1 if over else top
             if numbered.get(k) and k in number and family(b.get("text")) is None:
@@ -381,7 +381,7 @@ def order_top(paras, heads, body, put):
         nx = next((x for x in heads[i + 1:] if not _TCL_HEAD.match(x.get("text") or "")), None) if id(b) in contents else None
         if nx is not None:
             put(b, nx["level"], "s-decltop", why="contents")
-    t = next((b for b in heads if b.get("is_title")), None)
+    t = next((b for b in heads if b.get("is_title") or b.get("_titled")), None)
     if t is not None:
         if t.get("_authlv"):
             return

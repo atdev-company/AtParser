@@ -115,7 +115,7 @@ fn levels(c: &mut Ctx, heads: &[V], body: f64, limit: i64) -> R<()> {
                 number.insert(k, lv(b)?);
             }
         }
-        if tr(b, "_peer") && !tr(b, "_authlv") {
+        if tr(b, "_peer") && !tr(b, "_authlv") && !tr(b, "_titled") {
             let floor = path.iter().rev().find(|p| stronger(p.1, k)).map_or(top, |p| p.0 + 1);
             let mut n_lv;
             let fb = fam(b)?;
@@ -358,7 +358,7 @@ fn order_top(c: &mut Ctx, paras: &[V], heads: &[V], body: f64, limit: i64) -> R<
             set(c, b, l, "s-decltop");
         }
     }
-    let lines = match heads.iter().find(|b| tr(b, "is_title")) {
+    let lines = match heads.iter().find(|b| tr(b, "is_title") || tr(b, "_titled")) {
         Some(t) => {
             if tr(t, "_authlv") {
                 return Ok(());

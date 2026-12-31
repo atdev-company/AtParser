@@ -24,6 +24,8 @@ struct St {
 struct Styles {
     st: HashMap<Option<String>, St>,
     default_bold: bool,
+    /// a superscript run was met
+    raised: std::cell::Cell<bool>,
 }
 
 fn s(x: &str) -> V {
@@ -183,7 +185,16 @@ impl Styles {
                                     d.bold = Some(matches!(fw, "bold" | "600" | "700" | "800" | "900"));
                                 }
                                 if let Some(t0) = attr(Some(tp), "text-position").and_then(|x| x.split_whitespace().next()) {
-                                    d.sup = Some(t0 == "super" || (t0.ends_with('%') && !t0.starts_with('-') && t0 != "0%"));
+                                    if !t0.is_ascii() {
+                                        bail!("ods: text position non-ascii");
+                                    }
+                                    // "super", or digits[.digits]% above zero
+                                    let up = t0.strip_suffix('%').is_some_and(|x| {
+                                        let mut it = x.splitn(2, '.');
+                                        let num = |y: &str| !y.is_empty() && y.bytes().all(|c| c.is_ascii_digit());
+                                        it.next().is_some_and(num) && it.next().map_or(true, num) && x.parse::<f64>().is_ok_and(|v| v > 0.0)
+                                    });
+                                    d.sup = Some(t0 == "super" || up);
                                 }
                             }
                             if let Some(pp) = ks("paragraph-properties") {
@@ -246,7 +257,7 @@ impl Styles {
                 }
             }
         }
-        Ok(Styles { st, default_bold })
+        Ok(Styles { st, default_bold, raised: Default::default() })
     }
     fn prop<T>(&self, name: Option<&str>, f: impl Fn(&St) -> Option<T>) -> Option<T> {
         let mut seen: Vec<String> = Vec::new();
@@ -327,9 +338,11 @@ fn cell_par(p: N, st: &Styles, o: &mut String, depth: usize) -> R<()> {
                 let mut t = String::new();
                 cell_par(x, st, &mut t, depth + 1)?;
                 if n == "span" && strip(&t).chars().next().map_or(false, |c| "0123456789+-\u{2212}".contains(c)) && st.prop(attr(Some(x), "style-name"), |d| d.sup) == Some(true) {
-                    bail!("ods: superscript run");
+                    st.raised.set(true);
+                    o.push_str(&crate::xlsx::numfmt::raised(&t));
+                } else {
+                    o.push_str(&t);
                 }
-                o.push_str(&t);
             }
         }
     }
@@ -454,7 +467,15 @@ fn frame_blocks(hc: &mut Hc, zip: &crate::zipr::Zip, fr: N, page: i64) -> R<Vec<
     }
     let title = strip(&parts.join(" ")).to_string();
     if child(Some(fr), "text-box").is_some() {
-        bail!("ods: frame text-box");
+        let fl = OdfFlags { hc: std::cell::RefCell::new(hc), failed: Default::default() };
+        let b = crate::e2e_ppt::odf::sheet_textbox(zip, fr.id(), &fl)?;
+        if fl.failed.get() {
+            bail!("ods: textbox flags");
+        }
+        return Ok(b.map(|b| {
+            b.set("page", V::Int(page));
+            b
+        }).into_iter().collect());
     }
     let figure = |kind: &str, alt: &str, src: V| -> V {
         dict(vec![("t", s("figure")), ("kind", s(kind)), ("alt", s(alt)), ("src", src), ("page", V::Int(page))])
@@ -726,6 +747,8 @@ pub fn read_ods(hc: &mut Hc, path: &str) -> R<V> {
     Ok(dict(vec![
         ("blocks", list(blocks)),
         ("meta", meta),
+        // the superscripts stay as they are written: no footnote is made of them
+        ("keep_sup", V::Bool(st.raised.get())),
         ("n_pages", V::Int(std::cmp::max(1, page))),
         ("page_wh", V::None),
         ("comments", list(vec![])),

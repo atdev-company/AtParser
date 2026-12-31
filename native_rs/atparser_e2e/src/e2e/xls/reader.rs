@@ -57,6 +57,7 @@ pub fn read(ctx: &mut ReadCtx) -> R<ReadOut> {
     }
     out.comments = comments;
     out.cfg = cfg;
+    out.keep_sup = matches!(v.get("keep_sup"), Some(V::Bool(true)));
     let _ = sym;
     Ok(out)
 }

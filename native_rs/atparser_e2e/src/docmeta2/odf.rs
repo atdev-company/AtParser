@@ -235,6 +235,15 @@ fn struct_part(m: &mut Dm, z: &Zip, fmt: &str) -> R<()> {
     }
     Ok(())
 }
+/// meta.xml alone: all a title needs, without parsing the content a second time
+pub fn odf_meta(path: &str) -> R<Dm> {
+    let z = crate::e2e::detect::metadata_zip(path)?;
+    let mut m = Dm::new();
+    if z.has("meta.xml") {
+        meta_part(&mut m, &z.read("meta.xml")?)?;
+    }
+    Ok(m)
+}
 pub fn odf(path: &str, fmt: &str) -> R<Dm> {
     let z = crate::e2e::detect::metadata_zip(path)?;
     let mut m = Dm::new();
