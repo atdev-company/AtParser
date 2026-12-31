@@ -22,7 +22,7 @@ One function, no GPU, <b>2.4 ms</b> per file on average.</p>
 <td width="25%" valign="top"><b>Fastest where it counts</b><br><br><b>Fastest in 14 of 20</b> formats among multi-format parsers. Excel <b>1.9 ms</b>, Word 3.1 ms, PDF 7.1 ms of CPU time</td>
 </tr>
 <tr>
-<td width="25%" valign="top"><b>Made for RAG</b><br><br>First or level in <b>17 of 19</b> formats when the search hit must have the right heading, table row and list</td>
+<td width="25%" valign="top"><b>Made for RAG</b><br><br>In a strict search test the right passage comes first <b>80.4%</b> of the time, on average over 19 formats. The best other parser of each format averages 75.1%</td>
 <td width="25%" valign="top"><b>No GPU needed</b><br><br>Runs on a plain CPU. A Rust core does the heavy work, Python stays the interface</td>
 <td width="25%" valign="top"><b>Grows with OCR</b><br><br>Add <a href="https://github.com/atdev-company/AtOCR">AtOCR</a> and PDF structure goes from 64.6 to <b>89.0</b>, scans included</td>
 <td width="25%" valign="top"><b>Free for noncommercial use</b><br><br>Source is open to read, change and share. <a href="COMMERCIAL.md">Commercial use needs a paid licence</a></td>
@@ -172,7 +172,7 @@ O: the parser read our test files of that format. Accuracy is the mean structure
 | **AtParser** | **20** | **97.4** | 411 | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
 | Tika | **20** | 56.6 | 0.4 | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
 | Extractous | **20** | 55.2 | 43 | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
-| Docling | 18 | 78.0 | 12 | O | O | O | X | X | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
+| Docling | 18 | 79.0 | 12 | O | O | O | X | X | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
 | Kreuzberg | 17 | 64.9 | 295 | O | O | O | X | X | O | O | O | O | X | O | O | O | O | O | O | O | O | O | O |
 | LibreOffice | 16 | 73.4 | 1.1 | X | O | O | O | O | O | O | O | O | O | O | O | O | O | O | X | X | X | O | O |
 | Unstructured | 16 | 63.6 | 18 | O | O | O | X | X | O | O | O | O | X | O | O | X | O | O | O | O | O | O | O |
@@ -180,14 +180,14 @@ O: the parser read our test files of that format. Accuracy is the mean structure
 | officeparser | 12 | 61.8 | 4.1 | O | O | X | X | X | O | O | O | X | O | O | X | O | O | O | O | X | X | O | X |
 | MarkItDown | 11 | 77.7 | 49 | O | O | X | X | X | X | X | O | X | X | O | O | X | O | O | O | X | O | O | O |
 | Pandoc | 10 | 89.4 | 38 | X | O | X | X | X | O | O | O | X | X | O | X | X | O | O | O | X | X | O | O |
-| kordoc | 9 | 80.6 | 2.1 | O | O | X | O | O | O | X | O | O | X | O | O | X | X | X | X | X | X | X | X |
+| kordoc | 9 | 82.4 | 1.9 | O | O | X | O | O | O | X | O | O | X | O | O | X | X | X | X | X | X | X | X |
 | calamine | 3 | 80.8 | 281 | X | X | X | X | X | X | X | X | X | X | O | O | O | X | X | X | X | X | X | X |
 | odfpy | 3 | 28.4 | 30 | X | X | X | X | X | O | X | X | X | O | X | X | O | X | X | X | X | X | X | X |
 | unhwp | 2 | 79.9 | **792** | X | X | X | O | O | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
 | rhwp | 2 | 57.6 | 29 | X | X | X | O | O | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
 | hwp-hwpx-parser | 2 | 56.6 | 197 | X | X | X | O | O | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
 
-MinerU reads PDF only through its OCR models, so its accuracy leaves PDF out, and its speed was not measured. Tika was timed on 14 formats, kordoc on all but PDF, because its built-in OCR starts there. X also covers tools that only pass the raw file source through, such as MarkItDown with RTF and EML. Docling needs LibreOffice for DOC, RTF, PPT and XLS, and its OpenDocument extra for ODT, ODS and ODP. LibreOffice reads HWP and HWPX with the H2Orestart extension.
+MinerU reads PDF only through its OCR models, so its accuracy leaves PDF out, and its speed was not measured. Tika was timed on 14 formats. kordoc ran with its built-in OCR off. X also covers tools that only pass the raw file source through, such as MarkItDown with RTF and EML. Docling needs LibreOffice for DOC, RTF, PPT and XLS, and its OpenDocument extra for ODT, ODS and ODP. LibreOffice reads HWP and HWPX with the H2Orestart extension.
 
 ### Accuracy and speed, format by format
 
@@ -211,7 +211,7 @@ Structure score: how much of the text, tables, lists and headings survives, 100 
 | CSV | **100.0** | **100.0** Unstructured | **96.2** | 75.5 Kreuzberg | **0.62** | 1.55 Kreuzberg |
 | HTML | **99.9** | 94.8 Pandoc | **77.6** | 63.0 Docling | **3.50** | 5.24 Kreuzberg |
 | EPUB | **99.7** | 94.9 Pandoc | **82.1** | 59.4 mineru | 1.93 | **1.19** Kreuzberg |
-| EML | **100.0** | 94.1 Extractous | **91.2** | 77.9 Docling | **2.39** | 10.16 Docling |
+| EML | **100.0** | 94.1 Extractous | **91.2** | 77.9 Docling | **2.39** | 10.00 Docling |
 | MSG | **98.2** | 59.3 Tika | **80.5** | 74.4 Tika | **2.78** | 8.00 MarkItDown |
 | Markdown | **100.0** | **100.0** MarkItDown | **93.2** | 91.7 MarkItDown | **1.36** | 1.72 Kreuzberg |
 | TXT | **100.0** | **100.0** MarkItDown | **78.6** | 63.4 Docling | **0.91** | 1.58 Kreuzberg |
@@ -233,10 +233,10 @@ Only the formats that both parsers read. Real files for accuracy.
 | Extractous | 20 | **81.7** | 44.0 | **2.4** | 23.0 |
 | Tika | 20 | **81.7** | 45.4 | **2.5** | 2,707.3 |
 | Unstructured | 16 | **80.8** | 45.4 | **2.2** | 54.3 |
-| LibreOffice | 16 | **81.9** | 53.9 | **2.3** | 913.3 |
+| LibreOffice | 16 | **81.9** | 53.9 | **2.3** | 947.3 |
 | MarkItDown | 11 | **82.0** | 55.9 | **2.1** | 20.3 |
 | Pandoc | 10 | **82.7** | 61.3 | **1.9** | 26.4 |
-| Docling | 18 | **81.5** | 60.6 | **2.4** | 86.6 |
+| Docling | 18 | **81.5** | 60.6 | **2.4** | 86.8 |
 | MinerU | 13 | **81.1** | 58.0 | – | – |
 
 ### Search
@@ -245,27 +245,27 @@ Share of questions whose right passage is found, when its heading, table row and
 
 | Format | First hit: AtParser | Best other | Top five: AtParser | Best other |
 |---|---:|---:|---:|---:|
-| DOCX | **80.4** | **80.4** Docling | **98.8** | **98.8** |
-| DOC | **78.4** | 74.8 LibreOffice | **99.2** | 97.6 |
-| ODT | **78.0** | 76.4 MinerU | **99.2** | 98.8 |
-| RTF | **83.6** | 80.4 MinerU | 97.6 | **98.4** |
-| HWP | **72.4** | **72.4** unhwp | **98.0** | 93.2 |
-| HWPX | **78.0** | 76.8 kordoc | **97.6** | 96.0 |
-| PDF | **44.4** | 41.6 opendataloader-pdf | **58.8** | 56.8 |
-| HTML | **77.2** | 75.6 MinerU | 98.4 | **98.8** |
-| EPUB | **80.4** | 78.0 Extractous | **95.2** | **95.2** |
-| Markdown | 81.2 | **82.0** Docling | 97.6 | **98.0** |
+| CSV | 97.3 | **98.0** officeparser | **100.0** | **100.0** |
+| DOC | **78.4** | 76.0 Docling | **99.2** | 97.6 |
+| DOCX | 80.0 | **80.4** Docling | **98.8** | **98.8** |
 | EML | **81.6** | 75.2 Extractous | **98.4** | 97.2 |
+| EPUB | **80.4** | 78.0 Extractous | 95.2 | **95.6** |
+| HTML | **77.2** | 75.6 MinerU | 98.4 | **98.8** |
+| HWP | **72.4** | **72.4** unhwp | **98.0** | 93.2 |
+| HWPX | **77.6** | 76.8 kordoc | **97.6** | 96.0 |
+| Markdown | 81.2 | **82.0** Docling | 97.2 | **98.0** |
 | MSG | **78.8** | 56.0 Tika | **96.4** | 76.4 |
-| XLSX | **84.8** | **84.8** Tika | 97.6 | **98.0** |
-| XLS | **89.2** | 82.8 Extractous | **98.8** | 94.8 |
-| ODS | **86.8** | 61.6 MinerU | **96.8** | 73.6 |
-| PPTX | **85.6** | 70.0 MinerU | **98.0** | 87.2 |
-| PPT | **89.2** | 61.6 LibreOffice | **97.6** | 78.0 |
-| ODP | **86.8** | 74.4 MinerU | **99.2** | 91.6 |
-| CSV | 96.7 | **97.3** Kreuzberg | **100.0** | **100.0** |
+| ODP | **84.0** | 80.4 Docling | **99.2** | 95.6 |
+| ODS | **87.2** | 61.6 MinerU | **96.8** | 73.6 |
+| ODT | 78.0 | **80.0** Docling | **99.2** | 98.8 |
+| PDF | 44.8 | **45.2** Docling | 58.0 | **64.8** |
+| PPT | **88.0** | 66.4 Docling | **97.6** | 79.2 |
+| PPTX | **85.6** | 70.0 MinerU | **97.6** | 87.2 |
+| RTF | 83.6 | **85.6** Docling | 97.6 | **98.4** |
+| XLS | **88.4** | 82.8 Extractous | **98.8** | 94.8 |
+| XLSX | 84.0 | **84.8** Tika | 97.6 | **98.0** |
 
-AtParser is first or level in 17 of 19 formats at the first hit. Without the document marks it is first in 14.
+At the first hit AtParser is first or level in 12 of 19 formats and at most 2.0 points behind in the others. Without the document marks it is first or level in 10. LibreOffice was installed for this test, because Docling needs it for four formats. AtParser uses it only for XLS files with drawings, and without it XLS is at 81.6.
 
 ### With OCR: three modes, every format
 
@@ -326,8 +326,7 @@ Press releases of the Korean government, collected later as a separate test.
 | New real files | 140 | – | HWP and MSG collected later | Written by an AI model in two passes |
 
 - **Where the real files come from:** Common Crawl, public data portals (Korea, United Kingdom, Ireland, Canada, Australia), Zenodo, test files of open-source tools, public mail collections, public-domain books.
-- **Fairness:** test answers were never used to tune the parser. Every parser got the same files and the same clean-up of its output, and is scored only on the formats it reads. A crash or an empty output counts as zero. Exceptions on the real files: kordoc was not run on PDF, and one workbook (for five parsers) and two books (for one) were left out because their output took too long to score.
-- **Search test:** some parsers read more formats than we first gave them (Docling, kordoc, officeparser and LibreOffice). Accuracy and speed above include these formats, the search test does not yet.
+- **Fairness:** test answers were never used to tune the parser. Every parser got the same files and the same clean-up of its output, and is scored only on the formats it reads. A crash or an empty output counts as zero. Exceptions on the real files: one workbook (for five parsers) and two books (for one) were left out because their output took too long to score.
 - **Limits:** we built these tests ourselves and the made files follow our own idea of a good document, so try your own files too. MinerU has no speed figure because we did not time it.
 - **Not published:** the real files belong to their authors and some contain personal data, so we publish the results and not the files.
 
