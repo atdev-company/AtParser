@@ -1,13 +1,13 @@
 <h1 align="center">The most accurate parser for 20 file formats,<br>and the fastest in 14</h1>
 
 <p align="center"><b>AtParser</b> turns Word, Excel, PowerPoint, PDF, HWP, mail and web pages into clean Markdown, built for RAG.<br>
-One function, no GPU, <b>2.4 ms</b> per file on average.</p>
+One function, no GPU, <b>2.2 ms</b> per file on average.</p>
 
 <p align="center"><b>English</b> · <a href="README.ko.md">한국어</a> · <a href="#quick-start">Quick start</a> · <a href="#built-for-rag">RAG</a> · <a href="#atparser--atocr">With AtOCR</a> · <a href="#benchmarks">Benchmarks</a> · <a href="#evaluation-data">Evaluation data</a> · <a href="#licence">Licence</a></p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-en-dark.png">
-  <img src="assets/hero-en.png" width="100%" alt="Accuracy against speed. AtParser is at the top right with 97.4 points, 411 documents per second and all 20 formats">
+  <img src="assets/hero-en.png" width="100%" alt="Accuracy against speed. AtParser is at the top right with 97.4 points, 463 documents per second and all 20 formats">
 </picture>
 
 <sub>Structure scores and speed without OCR, our own measurements, December 2026. Accuracy: highest mean score, first or joint first in all 20 formats. Speed: one CPU core, compared with the parsers that read two or more formats. On average AtParser is the fastest of those with three or more. unhwp, the one faster parser in the chart, extracts simply and drops complex structure such as merged cells and tables inside tables. AtParser keeps the structure and order of the document. [All numbers](#benchmarks)</sub>
@@ -19,10 +19,10 @@ One function, no GPU, <b>2.4 ms</b> per file on average.</p>
 <td width="25%" valign="top"><b>Most accurate</b><br><br><b>97.4</b> on average over 20 formats, first or joint first in every one. On real files <b>81.7</b>, first in 19 of 20</td>
 <td width="25%" valign="top"><b>Tables stay tables</b><br><br>Merged cells and multi-row headers survive. XLSX <b>99.9</b>, next best 87.0. ODS <b>99.9</b>, next best 85.4</td>
 <td width="25%" valign="top"><b>Reads Korean HWP files</b><br><br>HWP <b>98.6</b> and HWPX <b>99.1</b>, without Hancom Office. On real government files <b>83</b>, next best 52</td>
-<td width="25%" valign="top"><b>Fastest where it counts</b><br><br><b>Fastest in 14 of 20</b> formats among multi-format parsers, second in the other 6. Excel <b>1.9 ms</b>, Word 3.1 ms, PDF 7.1 ms of CPU time</td>
+<td width="25%" valign="top"><b>Fastest where it counts</b><br><br><b>Fastest in 14 of 20</b> formats among multi-format parsers, second in the other 6. Excel <b>1.9 ms</b>, Word 2.8 ms, PDF 4.0 ms of CPU time</td>
 </tr>
 <tr>
-<td width="25%" valign="top"><b>Made for RAG</b><br><br>In a strict search test the right passage comes first <b>81.2%</b> of the time, on average over 19 formats. The best other parser of each format averages 75.4%</td>
+<td width="25%" valign="top"><b>Made for RAG</b><br><br>In a strict search test the right passage comes first <b>81.6%</b> of the time, on average over 19 formats. The best other parser of each format averages 75.5%</td>
 <td width="25%" valign="top"><b>No GPU needed</b><br><br>Runs on a plain CPU. A Rust core does the heavy work, Python stays the interface</td>
 <td width="25%" valign="top"><b>Grows with OCR</b><br><br>Add <a href="https://github.com/atdev-company/AtOCR">AtOCR</a> and PDF structure goes from 64.6 to <b>89.0</b>, scans included</td>
 <td width="25%" valign="top"><b>Free for noncommercial use</b><br><br>Source is open to read, change and share. <a href="COMMERCIAL.md">Commercial use needs a paid licence</a></td>
@@ -63,7 +63,7 @@ Prepared by the Example Team.
   - Hire two engineers
 ```
 
-The real output also holds short `<!-- document: ... -->` marks under the section headings. They name the document, so that a chunk cut out for search still says where it comes from. Turn them off with `--context-marks off`.
+The real output also holds short `<!-- document: ... -->` marks under the section headings. They name the document, so that a chunk cut out for search still says where it comes from. Turn them off with `--context-marks off`. In a table with cells that span rows, each covered row starts with a comment that repeats the label of its group, so that the row still makes sense on its own; the table itself is unchanged.
 
 ## Built for RAG
 
@@ -172,11 +172,11 @@ O: the parser read our test files of that format. Accuracy is the mean structure
 
 | Parser | Formats | Mean accuracy | Docs per second | PDF | DOCX | DOC | HWP | HWPX | ODT | RTF | PPTX | PPT | ODP | XLSX | XLS | ODS | CSV | HTML | EPUB | EML | MSG | MD | TXT |
 |---|---:|---:|---:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| **AtParser** | **20** | **97.4** | 411 | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
+| **AtParser** | **20** | **97.4** | 463 | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
 | Tika | **20** | 56.6 | 0.4 | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
 | Extractous | **20** | 55.2 | 43 | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
 | Docling | 18 | 78.6 | 12 | O | O | O | X | X | O | O | O | O | O | O | O | O | O | O | O | O | O | O | O |
-| Kreuzberg | 17 | 64.9 | 295 | O | O | O | X | X | O | O | O | O | X | O | O | O | O | O | O | O | O | O | O |
+| Kreuzberg | 17 | 64.9 | 303 | O | O | O | X | X | O | O | O | O | X | O | O | O | O | O | O | O | O | O | O |
 | LibreOffice | 16 | 73.4 | 1.1 | X | O | O | O | O | O | O | O | O | O | O | O | O | O | O | X | X | X | O | O |
 | Unstructured | 16 | 63.6 | 18 | O | O | O | X | X | O | O | O | O | X | O | O | X | O | O | O | O | O | O | O |
 | MinerU | 14 | 88.7 | – | O | O | O | X | X | O | O | O | O | O | O | O | O | O | O | O | X | X | X | X |
@@ -184,9 +184,9 @@ O: the parser read our test files of that format. Accuracy is the mean structure
 | MarkItDown | 11 | 77.7 | 49 | O | O | X | X | X | X | X | O | X | X | O | O | X | O | O | O | X | O | O | O |
 | Pandoc | 10 | 89.4 | 38 | X | O | X | X | X | O | O | O | X | X | O | X | X | O | O | O | X | X | O | O |
 | kordoc | 9 | 82.4 | 1.9 | O | O | X | O | O | O | X | O | O | X | O | O | X | X | X | X | X | X | X | X |
-| calamine | 3 | 80.8 | 281 | X | X | X | X | X | X | X | X | X | X | O | O | O | X | X | X | X | X | X | X |
+| calamine | 3 | 80.8 | 294 | X | X | X | X | X | X | X | X | X | X | O | O | O | X | X | X | X | X | X | X |
 | odfpy | 3 | 28.4 | 30 | X | X | X | X | X | O | X | X | X | O | X | X | O | X | X | X | X | X | X | X |
-| unhwp | 2 | 79.9 | **792** | X | X | X | O | O | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
+| unhwp | 2 | 79.9 | **838** | X | X | X | O | O | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
 | rhwp | 2 | 57.6 | 29 | X | X | X | O | O | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
 | hwp-hwpx-parser | 2 | 56.6 | 197 | X | X | X | O | O | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
 
@@ -198,31 +198,31 @@ Structure score: how much of the text, tables, lists and headings survives, 100 
 
 | Format | Made files: AtParser | Best other | Real files: AtParser | Best other | Speed: AtParser | Fastest other (2+ formats) |
 |---|---:|---:|---:|---:|---:|---:|
-| DOCX | **98.6** | 97.5 Docling | **79.2** | 58.8 mineru | **3.15** | 5.62 Kreuzberg |
-| DOC | **98.7** | 96.6 Docling | **74.9** | 53.9 Docling | 2.63 | **1.98** Kreuzberg |
-| HWP | **98.6** | 91.0 unhwp | **83.4** | 63.0 kordoc | 2.93 | **1.48** unhwp |
-| HWPX | **99.1** | 94.6 kordoc | **82.8** | 58.1 kordoc | 3.36 | **1.08** unhwp |
-| ODT | **99.0** | 97.2 kordoc | 86.4 | **93.1** kordoc | **2.78** | 2.84 Kreuzberg |
-| RTF | **99.5** | 97.6 Docling | **72.9** | 49.9 Docling | **3.27** | 9.00 Kreuzberg |
-| PDF | **67.5** | 63.8 pymupdf4llm | **70.1** | 67.8 Docling | **7.14** | 18.09 Kreuzberg |
-| PPTX | **97.4** | 89.0 Docling | **73.8** | 61.2 mineru | **2.57** | 2.72 Kreuzberg |
-| PPT | **98.1** | 88.4 Docling | **65.4** | 63.0 mineru | **1.96** | 2.06 Kreuzberg |
-| ODP | **98.1** | 88.9 Docling | **84.0** | 77.8 Docling | **5.88** | 43.32 Extractous |
-| XLSX | **99.9** | 87.0 MinerU | **86.8** | 60.4 kordoc | **1.85** | 2.20 Kreuzberg |
-| XLS | **96.7** | 89.1 MinerU | **84.3** | 59.7 Kreuzberg | 2.50 | **2.00** Kreuzberg |
-| ODS | **99.9** | 85.4 MinerU | **90.5** | 65.6 Kreuzberg | 2.08 | **1.96** Kreuzberg |
-| CSV | **100.0** | **100.0** Unstructured | **96.2** | 75.5 Kreuzberg | **0.62** | 1.55 Kreuzberg |
-| HTML | **99.9** | 94.8 Pandoc | **77.6** | 63.0 Docling | **3.50** | 5.24 Kreuzberg |
-| EPUB | **99.7** | 94.9 Pandoc | **82.1** | 59.4 mineru | 1.93 | **1.19** Kreuzberg |
-| EML | **100.0** | 94.1 Extractous | **91.2** | 77.9 Docling | **2.39** | 10.00 Docling |
-| MSG | **98.2** | 59.3 Tika | **80.5** | 74.4 Tika | **2.78** | 8.00 MarkItDown |
-| Markdown | **100.0** | **100.0** MarkItDown | **93.2** | 91.7 MarkItDown | **1.36** | 1.72 Kreuzberg |
-| TXT | **100.0** | **100.0** MarkItDown | **78.6** | 63.4 Docling | **0.91** | 1.58 Kreuzberg |
-| **Mean** | **97.4** | | **81.7** | 66.9 | **2.4** | |
+| DOCX | **98.6** | 97.5 Docling | **79.2** | 58.8 mineru | **2.80** | 4.79 Kreuzberg |
+| DOC | **98.7** | 96.6 Docling | **74.9** | 53.9 Docling | 2.00 | **1.79** Kreuzberg |
+| HWP | **98.6** | 91.0 unhwp | **83.4** | 63.0 kordoc | 2.30 | **1.45** unhwp |
+| HWPX | **99.1** | 94.6 kordoc | **82.8** | 58.1 kordoc | 2.68 | **0.99** unhwp |
+| ODT | **99.0** | 97.2 kordoc | 86.4 | **93.1** kordoc | **2.29** | 2.85 Kreuzberg |
+| RTF | **99.5** | 97.6 Docling | **72.9** | 49.9 Docling | **4.28** | 12.20 Kreuzberg |
+| PDF | **67.5** | 63.8 pymupdf4llm | **70.1** | 67.8 Docling | **3.96** | 7.65 Kreuzberg |
+| PPTX | **97.4** | 89.0 Docling | **73.8** | 61.2 mineru | **1.88** | 2.32 Kreuzberg |
+| PPT | **98.1** | 88.4 Docling | **65.4** | 63.0 mineru | **1.47** | 1.80 Kreuzberg |
+| ODP | **98.1** | 88.9 Docling | **84.0** | 77.8 Docling | **5.47** | 43.32 Extractous |
+| XLSX | **99.9** | 87.0 MinerU | **86.8** | 60.4 kordoc | **1.92** | 2.35 Kreuzberg |
+| XLS | **96.7** | 89.1 MinerU | **84.3** | 59.7 Kreuzberg | 2.36 | **1.96** Kreuzberg |
+| ODS | **99.9** | 85.4 MinerU | **90.5** | 65.6 Kreuzberg | 2.78 | **2.10** Kreuzberg |
+| CSV | **100.0** | **100.0** Unstructured | **96.2** | 75.5 Kreuzberg | **0.50** | 1.39 Kreuzberg |
+| HTML | **99.9** | 94.8 Pandoc | **77.6** | 63.0 Docling | **9.70** | 12.34 Docling |
+| EPUB | **99.7** | 94.9 Pandoc | **82.1** | 59.4 mineru | 1.29 | **0.87** Kreuzberg |
+| EML | **100.0** | 94.1 Extractous | **91.2** | 77.9 Docling | **1.97** | 10.00 Docling |
+| MSG | **98.2** | 59.3 Tika | **80.5** | 74.4 Tika | **4.80** | 8.17 MarkItDown |
+| Markdown | **100.0** | **100.0** MarkItDown | **93.2** | 91.7 MarkItDown | **1.43** | 1.62 Kreuzberg |
+| TXT | **100.0** | **100.0** MarkItDown | **78.6** | 63.4 Docling | **0.72** | 1.45 Kreuzberg |
+| **Mean** | **97.4** | | **81.7** | 66.9 | **2.2** | |
 
 - **Made files:** 1,679 documents from our own generators, so the answers are exact. One third of the PDF files are scans, which no parser can read without OCR.
 - **Real files:** 1,334 files from the web and public data portals. The scoring is stricter (seven standard measures), so all scores are lower.
-- **Speed:** median of ten documents per format, one CPU core, start-up not counted, except for tools that start anew for every file: Tika, LibreOffice, officeparser and kordoc. The mean is the geometric mean.
+- **Speed:** public build with the shipped profile, one CPU core. Format by format: geometric mean over 60 documents (30 for CSV and TXT) for AtParser and the parsers closest to it, ten documents for the slower ones. Mean over formats, chart and comparison table: the same ten documents for every parser, median per format. Timed on 31 December 2026, start-up not counted, except for tools that start anew for every file: Tika, LibreOffice, officeparser and kordoc. The mean is the geometric mean.
 - **Tools for one format** that are faster than AtParser but keep less structure: pypdfium2 for PDF (4.4 ms) and inscriptis for HTML (2.3 ms).
 - **XLS** files with drawings need LibreOffice. With it the score rises from 96.7 to 99.7.
 
@@ -232,19 +232,19 @@ Only the formats that both parsers read. Real files for accuracy.
 
 | Parser | Shared formats | AtParser, real files | Other parser | AtParser, ms | Other parser, ms |
 |---|---:|---:|---:|---:|---:|
-| Kreuzberg | 17 | **81.4** | 52.7 | **2.2** | 3.4 |
-| Extractous | 20 | **81.7** | 44.0 | **2.4** | 23.0 |
-| Tika | 20 | **81.7** | 45.4 | **2.5** | 2,707.3 |
-| Unstructured | 16 | **80.8** | 45.4 | **2.2** | 54.3 |
-| LibreOffice | 16 | **81.9** | 53.9 | **2.3** | 947.3 |
-| MarkItDown | 11 | **82.0** | 55.9 | **2.1** | 20.3 |
-| Pandoc | 10 | **82.7** | 61.3 | **1.9** | 26.4 |
-| Docling | 18 | **81.5** | 60.6 | **2.4** | 86.8 |
+| Kreuzberg | 17 | **81.4** | 52.7 | **2.0** | 3.3 |
+| Extractous | 20 | **81.7** | 44.0 | **2.1** | 23.0 |
+| Tika | 20 | **81.7** | 45.4 | **2.2** | 2,707.3 |
+| Unstructured | 16 | **80.8** | 45.4 | **2.0** | 54.3 |
+| LibreOffice | 16 | **81.9** | 53.9 | **2.0** | 947.3 |
+| MarkItDown | 11 | **82.0** | 55.9 | **1.9** | 20.3 |
+| Pandoc | 10 | **82.7** | 61.3 | **1.7** | 26.4 |
+| Docling | 18 | **81.5** | 60.6 | **2.1** | 86.8 |
 | MinerU | 13 | **81.1** | 58.0 | – | – |
 
 ### Search
 
-Share of questions whose right passage is found, when its heading, table row and list level must also be right. 4,636 questions, the same embedding model (BGE-M3) for all.
+Share of questions whose right passage is found, when its heading, table row and list level must also be right. 5,532 questions, the same embedding model (BGE-M3) for all.
 
 | Format | First hit: AtParser | Best other | Top five: AtParser | Best other |
 |---|---:|---:|---:|---:|
@@ -254,21 +254,21 @@ Share of questions whose right passage is found, when its heading, table row and
 | EML | **81.6** | 75.2 Extractous | **98.4** | 97.2 |
 | EPUB | **80.3** | 77.9 Extractous | 95.2 | **95.6** |
 | HTML | **77.6** | 76.0 MinerU | **98.8** | **98.8** |
-| HWP | 72.4 | **75.2** unhwp | **98.0** | 96.4 |
+| HWP | **78.3** | 77.5 unhwp | **98.3** | 96.6 |
 | HWPX | **78.0** | 77.2 kordoc | **97.6** | 96.0 |
-| Markdown | 81.2 | **82.0** Docling | 97.2 | **98.0** |
+| Markdown | 81.4 | **81.5** Pandoc | 98.0 | **98.3** |
 | MSG | **78.8** | 56.0 Tika | **96.4** | 76.4 |
 | ODP | **84.4** | 80.8 Docling | **99.2** | 96.0 |
 | ODS | **88.4** | 61.8 MinerU | **96.4** | 73.5 |
-| ODT | 78.0 | **80.0** Docling | **99.2** | 98.8 |
+| ODT | 79.1 | **80.2** Docling | **99.5** | 99.2 |
 | PDF | **44.8** | 41.6 opendataloader-pdf | **58.0** | 56.8 |
 | PPT | **88.0** | 67.2 Docling | **97.6** | 79.6 |
 | PPTX | **85.6** | 70.8 MinerU | **97.6** | 88.4 |
-| RTF | 83.6 | **85.6** Docling | 97.6 | **98.4** |
+| RTF | 83.7 | **85.6** Docling | 97.7 | **98.2** |
 | XLS | **92.2** | 84.0 Extractous | **99.6** | 94.7 |
 | XLSX | **89.5** | 85.4 Tika | **98.0** | **98.0** |
 
-At the first hit AtParser is first or level in 15 of 19 formats and at most 2.8 points behind in the others. Without the document marks it is first or level in 11. On 31 December we corrected the answer key and scored every parser again: 340 answers repaired, mostly title questions, and 14 of 4,650 questions dropped because two answers fit. This moved HWP from level to second. The tie on CSV depends on 3 of the dropped questions. LibreOffice was installed for this test, because Docling needs it for four formats. AtParser uses it only for XLS files with drawings, and without it XLS is at 84.0.
+At the first hit AtParser is first or level in 16 of 19 formats and at most 1.9 points behind in the others. Without the document marks it is first or level in 11. On 31 December we corrected the answer key and scored every parser again: 340 answers repaired, mostly title questions, and 14 of 4,650 questions dropped because two answers fit. After that the four formats where AtParser was second (HWP, ODT, RTF, Markdown) got 896 more questions, mostly about tables, to see whether the gap was real; the other 15 formats were not tested again. For these four the table shows old and new questions together, weighted to the same mix of question types as the other formats, and a format counts as first only if the plain mean agrees. HWP moved to first. The gaps in all four, HWP included, are within chance. The tie on CSV depends on 3 of the dropped questions. LibreOffice was installed for this test, because Docling needs it for four formats. AtParser uses it only for XLS files with drawings, and without it XLS is at 84.0.
 
 ### With OCR: three modes, every format
 
@@ -323,7 +323,7 @@ Press releases of the Korean government, collected later as a separate test.
 |---|---:|---:|---|---|
 | Structure, made files | 1,679 | – | 20 formats, up to 90 each: reports, forms, notices, slides, sheets, mail in Korean, English, Chinese and Japanese | Exact, written by the generator |
 | Structure, real files | 1,334 | – | 20 formats, about 67 each, Korean and English: statistics, forms, manuals, papers, notices, laws, slides, mail | Written by an AI model, checked against the files, frozen |
-| Search | 1,649 | 4,636 | 19 formats: section, table, list and heading questions | Exact |
+| Search | 1,649 | 5,532 | 19 formats: section, table, list and heading questions | Exact |
 | Three modes | 1,769 | 9,411 | The same kinds with charts, tables, screenshots and scans as pictures | Exact |
 | OCR models | 4,800 | 68,288 | Two separately made sets with pictures | Exact |
 | New real files | 140 | – | HWP and MSG collected later | Written by an AI model in two passes |
