@@ -10,7 +10,7 @@ One function, no GPU, <b>2.4 ms</b> per file on average.</p>
   <img src="assets/hero-en.png" width="100%" alt="Accuracy against speed. AtParser is at the top right with 97.4 points, 411 documents per second and all 20 formats">
 </picture>
 
-<sub>Structure scores and speed without OCR, our own measurements, December 2026. Accuracy: highest mean score, first or joint first in all 20 formats. Speed: compared with the parsers that read two or more formats. On average AtParser is the fastest of those with three or more. A few tools for one or two formats are quicker there, such as unhwp for HWP. [All numbers](#benchmarks)</sub>
+<sub>Structure scores and speed without OCR, our own measurements, December 2026. Accuracy: highest mean score, first or joint first in all 20 formats. Speed: one CPU core, compared with the parsers that read two or more formats. On average AtParser is the fastest of those with three or more. unhwp, the one faster parser in the chart, extracts simply and drops complex structure such as merged cells and tables inside tables. AtParser keeps the structure and order of the document. [All numbers](#benchmarks)</sub>
 
 > **Scans and pictures too?** Pair it with **[AtOCR](https://github.com/atdev-company/AtOCR)**, our open 0.85B OCR model (Apache 2.0). AtParser reads what the file contains, AtOCR reads what is only visible, and AtParser joins both into one Markdown document. [How to combine them](#atparser--atocr)
 
