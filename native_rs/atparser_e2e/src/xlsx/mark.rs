@@ -532,6 +532,31 @@ fn lead(p: &[Blk]) -> Option<usize> {
     (1..p.len()).find(|&i| p[i].t == T::Table || p[i].t == T::P && p[i].cap_of.is_none())
 }
 
+/// the lines below a table (notes, sentences about it) get the comment too, after every table: a splitter may begin a piece there,
+/// and the name of the workbook stands nowhere else in it. tag(line) is empty when the line says it itself
+fn after_marks(p: &[Blk], base: usize, tag: &dyn Fn(&str) -> String, out: &mut Marks) {
+    let mut below = false;
+    for (i, b) in p.iter().enumerate().skip(1) {
+        if b.t == T::Table {
+            below = true;
+        } else if below && b.t == T::P && b.cap_of.is_none() {
+            below = false;
+            let plain = match b.v.get("role") {
+                None => true,
+                Some(V::Str(x)) => &*x == "paragraph",
+                _ => false,
+            };
+            if b.text.is_empty() || !plain || b.v.get("list").map_or(false, |v| v.truthy()) || out.out.iter().any(|e| e.0 == base + i && e.1 == "ctx_before") {
+                continue;
+            }
+            let t = tag(&b.text);
+            if !t.is_empty() {
+                out.text(base + i, "ctx_before", &t);
+                out.set(base + i, "ctx_glue", V::Bool(true));
+            }
+        }
+    }
+}
 fn long_marks(p: &[Blk], base: usize, text: &str, said: &dyn Fn(&str) -> bool, out: &mut Marks) -> Vec<usize> {
     let cap = captions(p);
     let tt = tokens(text);
@@ -582,6 +607,9 @@ pub fn mark(blocks: &[Blk], prop: &mut Prop, o: &Opts) -> R<Marks> {
             continue;
         }
         let long = if o.in_long { long_marks(p, heads[i], &text, &said, &mut out) } else { vec![] };
+        if o.in_long {
+            after_marks(p, heads[i], &|l| if said(l) { String::new() } else { text.clone() }, &mut out);
+        }
         if src == Some(i as i64) || lead(p).map_or(false, |l| long.contains(&l)) {
             continue;
         }
@@ -697,6 +725,9 @@ fn mark_who(parts: &[&[Blk]], heads: &[usize], prop: &mut Prop, o: &Opts, out: &
                     out.set(base + q, "ctx_glue", V::Bool(p[q].cap_of.is_none()));
                 }
             }
+        }
+        if o.in_long && (parts.len() > 1 || size(&p[1..]) > PIECE) {
+            after_marks(p, base, &|l| missing(l, l), out);
         }
         if lead(p).map_or(false, |l| long.contains(&l)) || parts.len() < 2 && size(&p[1..]) <= PIECE {
             continue;

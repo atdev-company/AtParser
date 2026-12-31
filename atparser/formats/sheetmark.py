@@ -294,6 +294,8 @@ def mark(blocks, prop, kind="cover", in_long=True, issuer=False, single=False, l
         if not any(b.get("t") in ("p", "table", "figure") for b in p[1:]):
             continue
         long = _long(p, text, said) if in_long else []
+        if in_long:
+            _after(p, lambda line: "" if said(line) else text)
         lead = next((b for b in p[1:] if b.get("t") == "table" or b.get("t") == "p" and b.get("cap_of") is None), None)
         if i == src or any(lead is b for b in long):
             continue
@@ -376,6 +378,8 @@ def _mark_who(parts, prop, who, single, line):
             if t:
                 q["ctx_before"] = t
                 q["ctx_glue"] = q.get("cap_of") is None
+        if len(parts) > 1 or size(p[1:]) > PIECE:
+            _after(p, lambda line: missing(line, line))
         lead = next((b for b in p[1:] if b.get("t") == "table" or b.get("t") == "p" and b.get("cap_of") is None), None)
         if any(lead is b for b in long) or len(parts) < 2 and size(p[1:]) <= PIECE:
             continue
@@ -409,6 +413,21 @@ def mark_csv(blocks, path, kind="cover", in_long=True):
     first = next((b for b in blocks if b.get("t") in ("p", "table")), None)
     if not own and first is not None and not any(first is b for b in long):
         first["ctx_before"] = text
+
+
+def _after(p, tag):
+    """the lines below a table (notes, sentences about it) get the comment too, after every table: a splitter may begin a piece there, and the name of the workbook stands nowhere else in it.
+    tag(line) -> the text of the comment, "" when the line says it itself"""
+    below = False
+    for b in p[1:]:
+        if b.get("t") == "table":
+            below = True
+        elif below and b.get("t") == "p" and b.get("cap_of") is None:
+            below = False
+            if b.get("text") and not b.get("list") and b.get("role", "paragraph") == "paragraph" and "ctx_before" not in b:
+                t = tag(b["text"])
+                if t:
+                    b["ctx_before"], b["ctx_glue"] = t, True
 
 
 def _long(p, text, said):

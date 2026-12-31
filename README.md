@@ -22,7 +22,7 @@ One function, no GPU, <b>2.4 ms</b> per file on average.</p>
 <td width="25%" valign="top"><b>Fastest where it counts</b><br><br><b>Fastest in 14 of 20</b> formats among multi-format parsers, second in the other 6. Excel <b>1.9 ms</b>, Word 3.1 ms, PDF 7.1 ms of CPU time</td>
 </tr>
 <tr>
-<td width="25%" valign="top"><b>Made for RAG</b><br><br>In a strict search test the right passage comes first <b>80.4%</b> of the time, on average over 19 formats. The best other parser of each format averages 74.9%</td>
+<td width="25%" valign="top"><b>Made for RAG</b><br><br>In a strict search test the right passage comes first <b>80.8%</b> of the time, on average over 19 formats. The best other parser of each format averages 74.9%</td>
 <td width="25%" valign="top"><b>No GPU needed</b><br><br>Runs on a plain CPU. A Rust core does the heavy work, Python stays the interface</td>
 <td width="25%" valign="top"><b>Grows with OCR</b><br><br>Add <a href="https://github.com/atdev-company/AtOCR">AtOCR</a> and PDF structure goes from 64.6 to <b>89.0</b>, scans included</td>
 <td width="25%" valign="top"><b>Free for noncommercial use</b><br><br>Source is open to read, change and share. <a href="COMMERCIAL.md">Commercial use needs a paid licence</a></td>
@@ -256,16 +256,16 @@ Share of questions whose right passage is found, when its heading, table row and
 | Markdown | 81.2 | **82.0** Docling | 97.2 | **98.0** |
 | MSG | **78.8** | 56.0 Tika | **96.4** | 76.4 |
 | ODP | **84.0** | 80.4 Docling | **99.2** | 95.6 |
-| ODS | **87.2** | 61.6 MinerU | **96.8** | 73.6 |
+| ODS | **88.0** | 61.6 MinerU | **96.4** | 73.6 |
 | ODT | 78.0 | **80.0** Docling | **99.2** | 98.8 |
 | PDF | **44.8** | 41.6 opendataloader-pdf | **58.0** | 56.8 |
 | PPT | **88.0** | 66.4 Docling | **97.6** | 79.2 |
 | PPTX | **85.6** | 70.0 MinerU | **97.6** | 87.2 |
 | RTF | 83.6 | **85.6** Docling | 97.6 | **98.4** |
-| XLS | **88.4** | 82.8 Extractous | **98.8** | 94.8 |
-| XLSX | 84.0 | **84.8** Tika | 97.6 | **98.0** |
+| XLS | **90.4** | 82.8 Extractous | **99.2** | 94.8 |
+| XLSX | **88.4** | 84.8 Tika | 97.6 | **98.0** |
 
-At the first hit AtParser is first or level in 13 of 19 formats and at most 2.0 points behind in the others. Without the document marks it is first or level in 11. LibreOffice was installed for this test, because Docling needs it for four formats. AtParser uses it only for XLS files with drawings, and without it XLS is at 81.6.
+At the first hit AtParser is first or level in 14 of 19 formats and at most 2.0 points behind in the others. Without the document marks it is first or level in 11. LibreOffice was installed for this test, because Docling needs it for four formats. AtParser uses it only for XLS files with drawings, and without it XLS is at 82.8.
 
 ### With OCR: three modes, every format
 
