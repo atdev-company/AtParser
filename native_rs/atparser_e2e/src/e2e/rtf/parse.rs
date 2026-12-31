@@ -176,6 +176,7 @@ struct Ctx {
 
 pub struct Rd<'a> {
     d: &'a [u8],
+    ucs: std::cell::OnceCell<Vec<(usize, i64)>>,
     f: Flags,
     cp_name: String,
     cp_cdc: Cdc,
@@ -538,6 +539,7 @@ impl<'a> Rd<'a> {
         }
         Rd {
             d,
+            ucs: std::cell::OnceCell::new(),
             f,
             cp_name: tb.cp_name,
             cp_cdc,
@@ -1984,7 +1986,10 @@ impl<'a> Rd<'a> {
             from = p + 1;
         }
         let mut alt = String::new();
-        let mut uskip = 0;
+        let mut uskip = 0i64;
+        let ucs = self.ucs.get_or_init(|| super::math::uc_index(d));
+        // grp is a slice of d
+        let mut uc = super::math::uc_at(ucs, grp.as_ptr() as usize - d.as_ptr() as usize);
         let g = grp;
         let n = g.len();
         let mut j = 0;
@@ -2009,7 +2014,7 @@ impl<'a> Rd<'a> {
                             bail!("rtf: alt surrogate");
                         }
                         alt.push(char::from_u32(cp).unwrap());
-                        uskip = 1;
+                        uskip = uc;
                         j = e;
                         if j < n && g[j] == b' ' {
                             j += 1;
@@ -2047,6 +2052,9 @@ impl<'a> Rd<'a> {
                             de += 1;
                         }
                         if de > k {
+                            if &g[j + 1..k] == b"uc" {
+                                uc = prep::pint(&g[k..de])?;
+                            }
                             e = de;
                         }
                         if e < n && g[e] == b' ' {
@@ -2077,8 +2085,9 @@ impl<'a> Rd<'a> {
             }
             let mut t = &g[j..e];
             if uskip > 0 {
-                t = &t[1.min(t.len())..];
-                uskip = 0;
+                let k = (uskip as usize).min(t.len());
+                t = &t[k..];
+                uskip -= k as i64;
             }
             for &x in t {
                 alt.push(x as char);

@@ -1141,8 +1141,20 @@ def _rtf_fonts(data, cp_default):
     return fonts
 
 
-def _rtf_text(chunk, cp, fonts):
-    out, pend, uc, skip, cur = [], b"", 1, 0, cp
+def _uc_top(grp, uc):
+    """The \\ucN written directly in this group (not in its subgroups), else the inherited one."""
+    depth = 0
+    for mm in _RTF_TOK.finditer(grp):
+        word, num, _, _, brace, _ = mm.groups()
+        if brace is not None:
+            depth += 1 if brace == b"{" else -1
+        elif depth == 1 and word == b"uc" and num is not None:
+            uc = int(num)
+    return uc
+
+
+def _rtf_text(chunk, cp, fonts, uc=1):
+    out, pend, skip, cur, stack = [], b"", 0, cp, []
     def flush():
         nonlocal pend
         if pend:
@@ -1179,7 +1191,13 @@ def _rtf_text(chunk, cp, fonts):
                 out.append("\t")
             continue
         flush()
-        if sym is not None:
+        if brace is not None:
+            skip = 0
+            if brace == b"{":
+                stack.append(uc)
+            elif stack:
+                uc = stack.pop()
+        elif sym is not None:
             if skip:
                 skip -= 1
                 continue
@@ -1204,12 +1222,16 @@ def rtf(m, path, fmt):
     if not _codec_ok(cp):
         cp = "cp1252"
     fonts = _rtf_fonts(data, cp)
+    from .rtfmath import uc_at, uc_index
+    ucs = uc_index(data)
     im = re.search(rb"\{\\info[\s\\{]", data)
     if im:
-        _guard(m, "rtf-info", _rtf_info, data[im.start():_rtf_groups(data, im.start()) + 1], cp, fonts)
+        _guard(m, "rtf-info", _rtf_info, data[im.start():_rtf_groups(data, im.start()) + 1], cp, fonts,
+               uc_at(ucs, im.start()))
     um = re.search(rb"\{\\\*\\userprops", data)
     if um:
-        _guard(m, "rtf-userprops", _rtf_user, data[um.start():_rtf_groups(data, um.start()) + 1], cp, fonts)
+        _guard(m, "rtf-userprops", _rtf_user, data[um.start():_rtf_groups(data, um.start()) + 1], cp, fonts,
+               uc_at(ucs, um.start()))
     dl = re.search(rb"\\deflang(\d+)", data[:8192])
     if dl:
         m.raw("rtf-info", "deflang", int(dl.group(1)))
@@ -1231,23 +1253,24 @@ def _rtf_children(grp):
     return out
 
 
-def _rtf_info(m, grp, cp, fonts):
+def _rtf_info(m, grp, cp, fonts, uc=1):
     m.std("rtf-info")
     got = {}
-    def walk(g):
+    def walk(g, uc):
+        uc = _uc_top(g, uc)
         for w, sub, hdr in _rtf_children(g):
             if w == "upr":
                 kids = _rtf_children(sub)
-                walk(b"{" + b"".join(k[1] for k in kids if k[0] != "ud") + b"}")
+                walk(b"{" + b"".join(k[1] for k in kids if k[0] != "ud") + b"}", _uc_top(sub, uc))
                 for _, ud, _ in (k for k in kids if k[0] == "ud"):
-                    walk(ud)
+                    walk(ud, _uc_top(sub, uc))
                 continue
             if w == "ud":
-                walk(sub)
+                walk(sub, uc)
                 continue
             body = sub[hdr:-1]
             if w in RTF_STR:
-                v = clean(_rtf_text(body, cp, fonts))
+                v = clean(_rtf_text(body, cp, fonts, _uc_top(sub, uc)))
                 m.raw("rtf-info", w, v)
                 f = RTF_STR[w]
                 if not f.startswith("_") and v is not None:
@@ -1264,7 +1287,7 @@ def _rtf_info(m, grp, cp, fonts):
                 m.raw("rtf-info", w, d.isoformat() if d else None)
                 if d is not None and not RTF_DATE[w].startswith("_"):
                     got[RTF_DATE[w]] = d
-    walk(grp)
+    walk(grp, uc)
     for f, v in got.items():
         m.put(f, v)
     for k, v in re.findall(rb"\\(nofpages|nofwords|nofchars|nofcharsws|edmins|version|vern|id)(-?\d+)", grp):
@@ -1282,9 +1305,10 @@ def _rtf_info(m, grp, cp, fonts):
 RTF_PROPTYPE = {3: "i4", 5: "r8", 11: "bool", 30: "string", 64: "date"}
 
 
-def _rtf_user(m, grp, cp, fonts):
+def _rtf_user(m, grp, cp, fonts, uc=1):
     m.std("rtf-userprops")
-    names = [(mm.start(), _rtf_text(mm.group(1), cp, fonts)) for mm in re.finditer(rb"\{\\propname ([^{}]*)\}", grp)]
+    uc = _uc_top(grp, uc)
+    names = [(mm.start(), _rtf_text(mm.group(1), cp, fonts, uc)) for mm in re.finditer(rb"\{\\propname ([^{}]*)\}", grp)]
     for idx, (pos, name) in enumerate(names):
         nxt = names[idx + 1][0] if idx + 1 < len(names) else len(grp)
         seg = grp[pos:nxt]
@@ -1293,7 +1317,7 @@ def _rtf_user(m, grp, cp, fonts):
         if not vm:
             continue
         t = RTF_PROPTYPE.get(int(tm.group(1)), "string") if tm else "string"
-        sval = _rtf_text(vm.group(1), cp, fonts)
+        sval = _rtf_text(vm.group(1), cp, fonts, uc)
         v = _typed(sval, t)
         m.raw("rtf-userprops", name, v)
         m.custom(name, v)

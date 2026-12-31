@@ -333,7 +333,9 @@ class RtfReader:
             self.tstyles[int(m.group(1))] = d
 
     def list_table(self):
+        from ..rtfmath import uc_at, uc_index
         d = self.data
+        ucs = uc_index(d)
         lists = {}
         for lm in re.finditer(rb"\{\\list\\list(?:template|simple|hybrid)?.*?\\listid(-?\d+)", d):
             body = lm.group(0)
@@ -343,14 +345,24 @@ class RtfReader:
                 st = re.search(rb"\\levelstartat(\d+)", lv.group(1))
                 raw = re.sub(rb"\\leveltemplateid-?\d+", b"", lv.group(2)).strip()
                 chars = []
-                for t in re.finditer(rb"\\'([0-9a-fA-F]{2})|\\u(-?\d+) ?\??|([^\\;])", raw):
+                uc, skip = uc_at(ucs, lv.start(2)), 0
+                for t in re.finditer(rb"\\'([0-9a-fA-F]{2})|\\uc(\d+) ?|\\u(-?\d+) ?|([^\\;])", raw):
+                    if t.group(2):
+                        uc = int(t.group(2))
+                        continue
+                    # the \uc fallback after \u; \'00..\'08 are level numbers, never fallback bytes
+                    if skip and (int(t.group(1), 16) >= 0x20 if t.group(1) else t.group(4) is not None):
+                        skip -= 1
+                        continue
+                    skip = 0
                     if t.group(1):
                         chars.append(("hex", int(t.group(1), 16)))
-                    elif t.group(2):
-                        v = int(t.group(2))
+                    elif t.group(3):
+                        v = int(t.group(3))
                         chars.append(("ch", chr(v if v >= 0 else v + 65536)))
-                    elif t.group(3) and t.group(3).strip():
-                        chars.append(("ch", t.group(3).decode("latin-1")))
+                        skip = uc
+                    elif t.group(4) and t.group(4).strip():
+                        chars.append(("ch", t.group(4).decode("latin-1")))
                 tpl = ""
                 for k, (kind, v) in enumerate(chars[1:] if chars and chars[0][0] == "hex" else chars):
                     tpl += ("%%%d" % (v + 1)) if kind == "hex" and v < 9 else (v if kind == "ch" else chr(v))
@@ -958,8 +970,10 @@ class RtfReader:
                 am = re.match(rb"\s*\{\\\*\\picprop.*?\{\\sn wzDescription\}\{\\sv ?((?:[^{}\\]|\\[^{}])*)\}",
                               self.data[m.end():m.end() + 4000], re.S)
                 if am:
-                    from ..rtfmath import _parse
-                    node, _ = _parse(b"{" + am.group(1) + b"}", 0)
+                    from ..rtfmath import _parse, uc_at, uc_index
+                    if getattr(self, "_ucs", None) is None:
+                        self._ucs = uc_index(self.data)
+                    node, _ = _parse(b"{" + am.group(1) + b"}", 0, uc=uc_at(self._ucs, m.end() + am.start(1)))
                     alt = "".join(k for k in node[1] if isinstance(k, str))
                     if self._enc():
                         alt = _rx26.sub(lambda mm: self._cpbytes(mm.group(0).encode("latin-1")), alt)

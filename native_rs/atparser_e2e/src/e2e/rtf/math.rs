@@ -88,14 +88,64 @@ fn font_cps(d: &[u8]) -> R<Vec<(i64, &'static str)>> {
     Ok(out)
 }
 
-fn parse(d: &[u8], i: usize, fcp: &[(i64, &'static str)], cur0: Option<i64>, depth: usize) -> R<(Group, usize)> {
+/// (position, N): the \ucN in force from each position on. N is scoped by group.
+pub fn uc_index(d: &[u8]) -> Vec<(usize, i64)> {
+    let mut idx: Vec<(usize, i64)> = vec![(0, 1)];
+    if memmem::find(d, b"\\uc").is_none() {
+        return idx;
+    }
+    let (mut cur, mut stack) = (1i64, Vec::new());
+    let n = d.len();
+    let mut i = 0;
+    while i < n {
+        match d[i] {
+            b'\\' => {
+                let mut e = i + 3;
+                while e < n && e < i + 8 && d[e].is_ascii_digit() {
+                    e += 1;
+                }
+                if d[i..].starts_with(b"\\uc") && e > i + 3 {
+                    cur = d[i + 3..e].iter().fold(0, |a, &c| a * 10 + i64::from(c - b'0'));
+                    i = e;
+                } else {
+                    i += 2;
+                    continue;
+                }
+            }
+            b'{' => {
+                stack.push(cur);
+                i += 1;
+                continue;
+            }
+            b'}' => {
+                cur = stack.pop().unwrap_or(1);
+                i += 1;
+            }
+            _ => {
+                i += 1;
+                continue;
+            }
+        }
+        if idx.last().map_or(true, |x| x.1 != cur) {
+            idx.push((i, cur));
+        }
+    }
+    idx
+}
+
+pub fn uc_at(idx: &[(usize, i64)], p: usize) -> i64 {
+    idx[idx.partition_point(|x| x.0 <= p).saturating_sub(1)].1
+}
+
+fn parse(d: &[u8], i: usize, fcp: &[(i64, &'static str)], cur0: Option<i64>, depth: usize, uc0: i64) -> R<(Group, usize)> {
     if depth > 400 {
         bail!("rtf: math depth");
     }
     let mut kids: Vec<Kid> = vec![];
     let mut name: Option<String> = None;
     let mut j = i + 1;
-    let mut uskip = 0;
+    let mut uskip = 0i64;
+    let mut uc = uc0;
     let mut cur = cur0;
     let n = d.len();
     while j < n {
@@ -121,7 +171,7 @@ fn parse(d: &[u8], i: usize, fcp: &[(i64, &'static str)], cur0: Option<i64>, dep
                         Some(ch) => kids.push(Kid::S(ch.to_string())),
                         None => bail!("rtf: math surrogate"),
                     }
-                    uskip = 1;
+                    uskip = uc;
                     continue;
                 }
             }
@@ -171,7 +221,9 @@ fn parse(d: &[u8], i: usize, fcp: &[(i64, &'static str)], cur0: Option<i64>, dep
                     if w == b"f" && num.is_some() {
                         cur = num;
                     }
-                    if name.is_none() {
+                    if w == b"uc" && num.is_some() {
+                        uc = num.unwrap_or(1);
+                    } else if name.is_none() {
                         name = Some(String::from_utf8_lossy(w).into_owned());
                     }
                 }
@@ -189,8 +241,9 @@ fn parse(d: &[u8], i: usize, fcp: &[(i64, &'static str)], cur0: Option<i64>, dep
             continue;
         }
         if c == b'{' {
-            let (g, e) = parse(d, start, fcp, cur, depth + 1)?;
+            let (g, e) = parse(d, start, fcp, cur, depth + 1, uc)?;
             kids.push(Kid::G(g));
+            uskip = 0;
             j = e;
             continue;
         }
@@ -209,8 +262,9 @@ fn parse(d: &[u8], i: usize, fcp: &[(i64, &'static str)], cur0: Option<i64>, dep
         }
         let mut t = &d[j..e];
         if uskip > 0 {
-            t = &t[1.min(t.len())..];
-            uskip = 0;
+            let k = (uskip as usize).min(t.len());
+            t = &t[k..];
+            uskip -= k as i64;
         }
         kids.push(Kid::S(t.iter().map(|&b| b as char).collect()));
         j = e;
@@ -325,8 +379,8 @@ fn ser(e: &El, o: &mut String) {
     o.push('>');
 }
 
-fn mmath_to_latex(group: &[u8], fcp: &[(i64, &'static str)], om: &Om) -> R<String> {
-    let (g, _) = parse(group, 0, fcp, None, 0)?;
+fn mmath_to_latex(group: &[u8], fcp: &[(i64, &'static str)], om: &Om, uc: i64) -> R<String> {
+    let (g, _) = parse(group, 0, fcp, None, 0, uc)?;
     let mut x = Xb { bad: false };
     let mut root = El { tag: "root".into(), val: None, text: None, kids: vec![] };
     for k in &g.kids {
@@ -359,6 +413,7 @@ pub fn replace_mmath(data: &[u8], om: &Om) -> R<(Vec<u8>, Vec<String>)> {
     let mut out: Vec<u8> = Vec::with_capacity(data.len());
     let mut eqs: Vec<String> = vec![];
     let fcp = font_cps(data)?;
+    let ucs = uc_index(data);
     let mut i = 0usize;
     loop {
         let k = match memmem::find(&data[i..], b"{\\mmath") {
@@ -373,8 +428,9 @@ pub fn replace_mmath(data: &[u8], om: &Om) -> R<(Vec<u8>, Vec<String>)> {
             i = k + 7;
             continue;
         }
-        let (_, end) = parse(data, k, &fcp, None, 0)?;
-        let eq = mmath_to_latex(&data[k..end], &fcp, om)?;
+        let uc = uc_at(&ucs, k);
+        let (_, end) = parse(data, k, &fcp, None, 0, uc)?;
+        let eq = mmath_to_latex(&data[k..end], &fcp, om, uc)?;
         eqs.push(eq);
         out.extend_from_slice(&data[i..k]);
         out.extend_from_slice(format!("{{\\*\\atparsereq{}}}", eqs.len() - 1).as_bytes());

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 주식회사 앳데브 (ATDEV) (https://www.atdev.co.kr)
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+use crate::e2e::rtf::math::{uc_at, uc_index};
 use super::codecs;
 use super::dm::*;
 use crate::bail;
@@ -166,7 +167,7 @@ enum Tok<'a> {
     Word(String, Option<i64>),
     Hex(u8),
     Sym(u8),
-    Brace,
+    Brace(bool),
     Text(&'a [u8]),
     Nl,
 }
@@ -218,7 +219,7 @@ fn tokens(c: &[u8]) -> R<Vec<Tok<'_>>> {
             continue;
         }
         if b == b'{' || b == b'}' {
-            out.push(Tok::Brace);
+            out.push(Tok::Brace(b == b'{'));
             i += 1;
             continue;
         }
@@ -238,10 +239,24 @@ fn tokens(c: &[u8]) -> R<Vec<Tok<'_>>> {
     }
     Ok(out)
 }
-fn rtf_text(chunk: &[u8], cp: Cp, fonts: &[(i64, Cp)]) -> R<String> {
+/// The \ucN written directly in this group (not in its subgroups), else the inherited one.
+fn uc_top(grp: &[u8], mut uc: i64) -> R<i64> {
+    let mut depth = 0i64;
+    for t in tokens(grp)? {
+        match t {
+            Tok::Brace(open) => depth += if open { 1 } else { -1 },
+            Tok::Word(w, Some(n)) if depth == 1 && w == "uc" => uc = n,
+            _ => {}
+        }
+    }
+    Ok(uc)
+}
+
+fn rtf_text(chunk: &[u8], cp: Cp, fonts: &[(i64, Cp)], uc0: i64) -> R<String> {
     let mut out = String::new();
     let mut pend: Vec<u8> = vec![];
-    let (mut uc, mut skip) = (1i64, 0i64);
+    let (mut uc, mut skip) = (uc0, 0i64);
+    let mut stack: Vec<i64> = vec![];
     let mut cur = cp;
     fn flush(out: &mut String, pend: &mut Vec<u8>, cur: Cp) -> R<()> {
         if !pend.is_empty() {
@@ -306,7 +321,16 @@ fn rtf_text(chunk: &[u8], cp: Cp, fonts: &[(i64, Cp)]) -> R<String> {
                     _ => {}
                 }
             }
-            Tok::Brace | Tok::Nl => flush(&mut out, &mut pend, cur)?,
+            Tok::Nl => flush(&mut out, &mut pend, cur)?,
+            Tok::Brace(open) => {
+                flush(&mut out, &mut pend, cur)?;
+                skip = 0;
+                if open {
+                    stack.push(uc);
+                } else if let Some(u) = stack.pop() {
+                    uc = u;
+                }
+            }
             Tok::Text(txt) => {
                 flush(&mut out, &mut pend, cur)?;
                 let mut t: &[u8] = txt;
@@ -412,10 +436,11 @@ enum Got {
     S(String),
     D(Dt),
 }
-fn info(m: &mut Dm, grp: &[u8], cp: Cp, fonts: &[(i64, Cp)]) -> R<()> {
+fn info(m: &mut Dm, grp: &[u8], cp: Cp, fonts: &[(i64, Cp)], uc: i64) -> R<()> {
     m.std("rtf-info");
     let mut got: Vec<(String, Got)> = vec![];
-    fn walk(m: &mut Dm, g: &[u8], cp: Cp, fonts: &[(i64, Cp)], got: &mut Vec<(String, Got)>) -> R<()> {
+    fn walk(m: &mut Dm, g: &[u8], cp: Cp, fonts: &[(i64, Cp)], got: &mut Vec<(String, Got)>, uc: i64) -> R<()> {
+        let uc = uc_top(g, uc)?;
         for (w, sub, hdr) in children(g) {
             if w == "upr" {
                 let kids = children(&sub);
@@ -424,19 +449,19 @@ fn info(m: &mut Dm, grp: &[u8], cp: Cp, fonts: &[(i64, Cp)]) -> R<()> {
                     inner.extend_from_slice(&k.1);
                 }
                 inner.push(b'}');
-                walk(m, &inner, cp, fonts, got)?;
+                walk(m, &inner, cp, fonts, got, uc_top(&sub, uc)?)?;
                 for k in kids.iter().filter(|k| k.0 == "ud") {
-                    walk(m, &k.1, cp, fonts, got)?;
+                    walk(m, &k.1, cp, fonts, got, uc_top(&sub, uc)?)?;
                 }
                 continue;
             }
             if w == "ud" {
-                walk(m, &sub, cp, fonts, got)?;
+                walk(m, &sub, cp, fonts, got, uc)?;
                 continue;
             }
             let body = &sub[hdr.min(sub.len())..sub.len().saturating_sub(1).max(hdr.min(sub.len()))];
             if let Some((_, f)) = RTF_STR.iter().find(|(a, _)| *a == w) {
-                let v = clean(&rtf_text(body, cp, fonts)?);
+                let v = clean(&rtf_text(body, cp, fonts, uc_top(&sub, uc)?)?);
                 m.raw("rtf-info", &w, MV::os(v.clone()));
                 if !f.starts_with('_') {
                     if let Some(v) = v {
@@ -499,7 +524,7 @@ fn info(m: &mut Dm, grp: &[u8], cp: Cp, fonts: &[(i64, Cp)]) -> R<()> {
         }
         Ok(())
     }
-    walk(m, grp, cp, fonts, &mut got)?;
+    walk(m, grp, cp, fonts, &mut got, uc)?;
     for (f, v) in got {
         match v {
             Got::S(s) => match f.as_str() {
@@ -548,7 +573,8 @@ fn info(m: &mut Dm, grp: &[u8], cp: Cp, fonts: &[(i64, Cp)]) -> R<()> {
     }
     Ok(())
 }
-fn userprops(m: &mut Dm, grp: &[u8], cp: Cp, fonts: &[(i64, Cp)]) -> R<()> {
+fn userprops(m: &mut Dm, grp: &[u8], cp: Cp, fonts: &[(i64, Cp)], uc: i64) -> R<()> {
+    let uc = uc_top(grp, uc)?;
     m.std("rtf-userprops");
     let pat = b"{\\propname ";
     let mut names: Vec<(usize, Vec<u8>)> = vec![];
@@ -570,7 +596,7 @@ fn userprops(m: &mut Dm, grp: &[u8], cp: Cp, fonts: &[(i64, Cp)]) -> R<()> {
         let pos = names[idx].0;
         let nxt = if idx + 1 < names.len() { names[idx + 1].0 } else { grp.len() };
         let seg = &grp[pos..nxt];
-        let name = rtf_text(&names[idx].1, cp, fonts)?;
+        let name = rtf_text(&names[idx].1, cp, fonts, uc)?;
         let tm = {
             let mut r = None;
             let mut j = 0;
@@ -616,7 +642,7 @@ fn userprops(m: &mut Dm, grp: &[u8], cp: Cp, fonts: &[(i64, Cp)]) -> R<()> {
             },
             None => "string",
         };
-        let sval = rtf_text(&vm, cp, fonts)?;
+        let sval = rtf_text(&vm, cp, fonts, uc)?;
         let v = typed(&sval, t)?;
         m.raw("rtf-userprops", &name, v.clone());
         m.custom(Some(&name), v);
@@ -640,14 +666,14 @@ pub fn rtf(path: &str) -> R<Dm> {
     while let Some(p) = find(&data, i, b"{\\info") {
         if matches!(data.get(p + 6), Some(b' ' | b'\t' | b'\n' | b'\r' | 0x0b | 0x0c | b'\\' | b'{')) {
             let e = groups_end(&data, p);
-            info(&mut m, &data[p..(e + 1).min(data.len())], cp, &fonts)?;
+            info(&mut m, &data[p..(e + 1).min(data.len())], cp, &fonts, uc_at(&uc_index(&data), p))?;
             break;
         }
         i = p + 1;
     }
     if let Some(p) = find(&data, 0, b"{\\*\\userprops") {
         let e = groups_end(&data, p);
-        userprops(&mut m, &data[p..(e + 1).min(data.len())], cp, &fonts)?;
+        userprops(&mut m, &data[p..(e + 1).min(data.len())], cp, &fonts, uc_at(&uc_index(&data), p))?;
     }
     let head8 = &data[..data.len().min(8192)];
     if let Some(p) = find(head8, 0, b"\\deflang") {

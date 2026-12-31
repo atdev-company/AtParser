@@ -641,6 +641,7 @@ pub fn table_styles(d: &[u8]) -> R<FxMap<i64, TsMap>> {
 pub type Level = (i64, i64, String);
 pub fn list_table(d: &[u8]) -> R<FxMap<i64, Vec<Level>>> {
     let mut lists: Vec<(Vec<u8>, Vec<Level>)> = vec![];
+    let mut ucs: Option<Vec<(usize, i64)>> = None;
     let mut pos = 0usize;
     while let Some(k) = memmem::find(&d[pos..], b"{\\list\\list") {
         let k = pos + k;
@@ -699,7 +700,8 @@ pub fn list_table(d: &[u8]) -> R<FxMap<i64, Vec<Level>>> {
             let g2 = &body[g2s..ce];
             let nfc = find_num(g1, b"\\levelnfc")?;
             let st = find_num(g1, b"\\levelstartat")?;
-            let tpl = level_template(g2)?;
+            let ucs = ucs.get_or_insert_with(|| super::math::uc_index(d));
+            let tpl = level_template(g2, super::math::uc_at(ucs, k + g2s))?;
             levels.push((nfc.unwrap_or(0), st.unwrap_or(1), tpl));
             bp = ce + 1;
         }
@@ -759,7 +761,7 @@ fn find_num(g: &[u8], key: &[u8]) -> R<Option<i64>> {
     }
     Ok(None)
 }
-fn level_template(g2: &[u8]) -> R<String> {
+fn level_template(g2: &[u8], uc0: i64) -> R<String> {
     let mut raw: Vec<u8> = Vec::with_capacity(g2.len());
     let mut i = 0;
     while i < g2.len() {
@@ -783,13 +785,28 @@ fn level_template(g2: &[u8]) -> R<String> {
         Ch(char),
     }
     let mut chars: Vec<Ch> = vec![];
+    let (mut uc, mut skip) = (uc0, 0i64);
     let mut i = 0;
     while i < raw.len() {
         let c = raw[i];
         if c == b'\\' {
+            if raw[i..].starts_with(b"\\uc") {
+                let e = digits_at(raw, i + 3);
+                if e > i + 3 {
+                    uc = pint(&raw[i + 3..e])?;
+                    i = if raw.get(e) == Some(&b' ') { e + 1 } else { e };
+                    continue;
+                }
+            }
             if raw.get(i + 1) == Some(&b'\'') && raw.get(i + 2).map_or(false, |x| x.is_ascii_hexdigit()) && raw.get(i + 3).map_or(false, |x| x.is_ascii_hexdigit()) {
                 let v = i64::from_str_radix(std::str::from_utf8(&raw[i + 2..i + 4]).unwrap(), 16).unwrap();
-                chars.push(Ch::Hex(v));
+                // the \uc fallback after \u; \'00..\'08 are level numbers, never fallback bytes
+                if skip > 0 && v >= 0x20 {
+                    skip -= 1;
+                } else {
+                    skip = 0;
+                    chars.push(Ch::Hex(v));
+                }
                 i += 4;
                 continue;
             }
@@ -809,11 +826,9 @@ fn level_template(g2: &[u8]) -> R<String> {
                     }
                     let ch = char::from_u32(cp as u32).ok_or_else(|| crate::util::Bail("rtf: list surrogate".into()))?;
                     chars.push(Ch::Ch(ch));
+                    skip = uc;
                     let mut y = e;
                     if y < raw.len() && raw[y] == b' ' {
-                        y += 1;
-                    }
-                    if y < raw.len() && raw[y] == b'?' {
                         y += 1;
                     }
                     i = y;
@@ -824,10 +839,13 @@ fn level_template(g2: &[u8]) -> R<String> {
             continue;
         }
         if c == b';' {
+            skip = 0;
             i += 1;
             continue;
         }
-        if !is_ws(c) {
+        if skip > 0 {
+            skip -= 1;
+        } else if !is_ws(c) {
             chars.push(Ch::Ch(c as char));
         }
         i += 1;
