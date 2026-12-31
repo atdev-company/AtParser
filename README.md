@@ -22,7 +22,7 @@ One function, no GPU, <b>2.4 ms</b> per file on average.</p>
 <td width="25%" valign="top"><b>Fastest where it counts</b><br><br><b>Fastest in 14 of 20</b> formats among multi-format parsers, second in the other 6. Excel <b>1.9 ms</b>, Word 3.1 ms, PDF 7.1 ms of CPU time</td>
 </tr>
 <tr>
-<td width="25%" valign="top"><b>Made for RAG</b><br><br>In a strict search test the right passage comes first <b>80.8%</b> of the time, on average over 19 formats. The best other parser of each format averages 74.9%</td>
+<td width="25%" valign="top"><b>Made for RAG</b><br><br>In a strict search test the right passage comes first <b>81.2%</b> of the time, on average over 19 formats. The best other parser of each format averages 75.4%</td>
 <td width="25%" valign="top"><b>No GPU needed</b><br><br>Runs on a plain CPU. A Rust core does the heavy work, Python stays the interface</td>
 <td width="25%" valign="top"><b>Grows with OCR</b><br><br>Add <a href="https://github.com/atdev-company/AtOCR">AtOCR</a> and PDF structure goes from 64.6 to <b>89.0</b>, scans included</td>
 <td width="25%" valign="top"><b>Free for noncommercial use</b><br><br>Source is open to read, change and share. <a href="COMMERCIAL.md">Commercial use needs a paid licence</a></td>
@@ -241,31 +241,31 @@ Only the formats that both parsers read. Real files for accuracy.
 
 ### Search
 
-Share of questions whose right passage is found, when its heading, table row and list level must also be right. 4,650 questions, the same embedding model (BGE-M3) for all.
+Share of questions whose right passage is found, when its heading, table row and list level must also be right. 4,636 questions, the same embedding model (BGE-M3) for all.
 
 | Format | First hit: AtParser | Best other | Top five: AtParser | Best other |
 |---|---:|---:|---:|---:|
-| CSV | 97.3 | **98.0** officeparser | **100.0** | **100.0** |
+| CSV | **98.6** | **98.6** officeparser | **100.0** | **100.0** |
 | DOC | **78.4** | 76.0 Docling | **99.2** | 97.6 |
-| DOCX | 80.0 | **80.4** Docling | **98.8** | **98.8** |
+| DOCX | **81.2** | **81.2** Docling | **99.2** | 98.8 |
 | EML | **81.6** | 75.2 Extractous | **98.4** | 97.2 |
-| EPUB | **80.4** | 78.0 Extractous | 95.2 | **95.6** |
-| HTML | **77.2** | 75.6 MinerU | 98.4 | **98.8** |
-| HWP | **72.4** | **72.4** unhwp | **98.0** | 93.2 |
-| HWPX | **77.6** | 76.8 kordoc | **97.6** | 96.0 |
+| EPUB | **80.3** | 77.9 Extractous | 95.2 | **95.6** |
+| HTML | **77.6** | 76.0 MinerU | **98.8** | **98.8** |
+| HWP | 72.4 | **75.2** unhwp | **98.0** | 96.4 |
+| HWPX | **78.0** | 77.2 kordoc | **97.6** | 96.0 |
 | Markdown | 81.2 | **82.0** Docling | 97.2 | **98.0** |
 | MSG | **78.8** | 56.0 Tika | **96.4** | 76.4 |
-| ODP | **84.0** | 80.4 Docling | **99.2** | 95.6 |
-| ODS | **88.0** | 61.6 MinerU | **96.4** | 73.6 |
+| ODP | **84.4** | 80.8 Docling | **99.2** | 96.0 |
+| ODS | **88.4** | 61.8 MinerU | **96.4** | 73.5 |
 | ODT | 78.0 | **80.0** Docling | **99.2** | 98.8 |
 | PDF | **44.8** | 41.6 opendataloader-pdf | **58.0** | 56.8 |
-| PPT | **88.0** | 66.4 Docling | **97.6** | 79.2 |
-| PPTX | **85.6** | 70.0 MinerU | **97.6** | 87.2 |
+| PPT | **88.0** | 67.2 Docling | **97.6** | 79.6 |
+| PPTX | **85.6** | 70.8 MinerU | **97.6** | 88.4 |
 | RTF | 83.6 | **85.6** Docling | 97.6 | **98.4** |
-| XLS | **90.4** | 82.8 Extractous | **99.2** | 94.8 |
-| XLSX | **88.4** | 84.8 Tika | 97.6 | **98.0** |
+| XLS | **92.2** | 84.0 Extractous | **99.6** | 94.7 |
+| XLSX | **89.5** | 85.4 Tika | **98.0** | **98.0** |
 
-At the first hit AtParser is first or level in 14 of 19 formats and at most 2.0 points behind in the others. Without the document marks it is first or level in 11. LibreOffice was installed for this test, because Docling needs it for four formats. AtParser uses it only for XLS files with drawings, and without it XLS is at 82.8.
+At the first hit AtParser is first or level in 15 of 19 formats and at most 2.8 points behind in the others. Without the document marks it is first or level in 11. On 31 December we corrected the answer key and scored every parser again: 340 answers repaired, mostly title questions, and 14 of 4,650 questions dropped because two answers fit. This moved HWP from level to second. The tie on CSV depends on 3 of the dropped questions. LibreOffice was installed for this test, because Docling needs it for four formats. AtParser uses it only for XLS files with drawings, and without it XLS is at 84.0.
 
 ### With OCR: three modes, every format
 
@@ -320,7 +320,7 @@ Press releases of the Korean government, collected later as a separate test.
 |---|---:|---:|---|---|
 | Structure, made files | 1,679 | – | 20 formats, up to 90 each: reports, forms, notices, slides, sheets, mail in Korean, English, Chinese and Japanese | Exact, written by the generator |
 | Structure, real files | 1,334 | – | 20 formats, about 67 each, Korean and English: statistics, forms, manuals, papers, notices, laws, slides, mail | Written by an AI model, checked against the files, frozen |
-| Search | 1,649 | 4,650 | 19 formats: section, table, list and heading questions | Exact |
+| Search | 1,649 | 4,636 | 19 formats: section, table, list and heading questions | Exact |
 | Three modes | 1,769 | 9,411 | The same kinds with charts, tables, screenshots and scans as pictures | Exact |
 | OCR models | 4,800 | 68,288 | Two separately made sets with pictures | Exact |
 | New real files | 140 | – | HWP and MSG collected later | Written by an AI model in two passes |
