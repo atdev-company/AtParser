@@ -1520,6 +1520,8 @@ fn walk(cx: &mut Cx, cc: &mut Ctx, bl: LId) -> R<()> {
             if !w.run.is_empty() && !cx.ir.gtruthy(b, LIST) && cx.hc.on("listcont")? && tis(243, t)? && !cx.hc.fmt_in(&["pptx", "ppt", "odp"]) && !tis(244, t)? && {
                 let rl = li_or(&cx.ir, *w.run.last().unwrap(), true)?;
                 !ogt(&cx.ir, rl, NOTE)
+                    // a word processor's own list: a paragraph back at the margin is body text, not the rest of the item
+                    && !(cx.hc.fmt_in(&["docx", "doc", "odt", "rtf"]) && ogt(&cx.ir, rl, EXPLICIT) && left_of(&cx.ir, b)? == 0.0)
             } && (!ls || (!tis(BULLET, t)? && !tis(ENUM, t)?))
             {
                 let prev = *w.run.last().unwrap();

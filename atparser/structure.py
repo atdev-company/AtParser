@@ -7621,7 +7621,9 @@ def _lists(blocks):
                 txt = b.get("text", "")
                 if run and not b.get("list") and hconv(None, "listcont") and _rx243.match(txt) and \
                         _FMT[0] not in ("pptx", "ppt", "odp") and not _rx244.match(txt) and \
-                        not run[-1].get("list", {}).get("note") and not BULLET_RE.match(txt) and not ENUM_RE.match(txt):
+                        not run[-1].get("list", {}).get("note") and not BULLET_RE.match(txt) and not ENUM_RE.match(txt) and \
+                        not (_FMT[0] in ("docx", "doc", "odt", "rtf") and run[-1].get("list", {}).get("explicit") and not b.get("pinfo", {}).get("left")):
+                    # a word processor's own list: a paragraph back at the margin is body text, not the rest of the item
                     prev = run[-1]
                     pt = prev.get("text", "").rstrip()
                     if pt and len(pt) > 12 and _rx245.search(pt) and not prev.get("links") and not b.get("links"):
