@@ -2028,11 +2028,41 @@ def _subtree_raw(root):
     return M
 
 
+def _data_grid(table, L):
+    """-> the cells of a table that holds data in rows and columns (not one that lays the page out), else none."""
+    rows = [tr for tr in table.iter("tr") if next(tr.iterancestors("table"), None) is table]
+    cells = [[c for c in tr if c.tag in ("td", "th")] for tr in rows]
+    multi = [r for r in cells if len(r) >= 2]
+    headed = any(c.tag == "th" for r in multi for c in r) or any(x.tag in ("thead", "caption") for x in table)
+    if len(multi) < (2 if headed else 3):
+        return set()
+    return {c for r in multi for c in r}
+
+
+def _in_grid(el, grids, L):
+    """True for a cell of a data table and for anything inside one: a long value there is not the page's article. A table
+    whose other cells are mostly links is a menu beside a text, which is a page layout."""
+    for a in [el] + list(el.iterancestors()):
+        if a.tag not in ("td", "th"):
+            continue
+        table = next(a.iterancestors("table"), None)
+        if table is None:
+            continue
+        if table not in grids:
+            grids[table] = _data_grid(table, L)
+        if a in grids[table]:
+            t, lk = L[table]
+            t, lk = t - L[a][0], lk - L[a][1]
+            if 2 * lk <= t:
+                return True
+    return False
+
+
 def main_content(body):
     _L = _subtree_raw(body)
     total, tlk = _L[body][0], min(_L[body][1], _L[body][0])
     page_txt = max(1, total - tlk)
-    best, best_s = None, 0.0
+    best, best_s, grids = None, 0.0, {}
     for el in body.iter("div", "section", "td", "article", "main"):
         hint = _hint(el) + " " + (el.get("role") or "")
         if _neg(hint) and not POS.search(hint):
@@ -2048,7 +2078,7 @@ def main_content(body):
         s = own * (1 - ld) / (1 + 0.15 * (t / max(1, own) - 1))
         if POS.search(hint):
             s *= 1.25
-        if s > best_s:
+        if s > best_s and not (_on() and _in_grid(el, grids, _L)):
             best, best_s = el, s
     return best
 

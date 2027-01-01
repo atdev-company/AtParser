@@ -1507,7 +1507,7 @@ impl Rd {
         }
         Ok(())
     }
-    fn own_table(&self, tr: Id) -> Option<Id> {
+    pub(super) fn own_table(&self, tr: Id) -> Option<Id> {
         let mut p = self.dom.par(tr);
         while let Some(x) = p {
             if self.dom.is_el(x) && self.tg(x) == t::TABLE {

@@ -233,6 +233,38 @@ impl Rd {
         }
         m
     }
+    /// The cells of a table that holds data in rows and columns (not one that lays the page out), else none.
+    fn data_grid(&self, table: Id) -> HashSet<Id> {
+        let rows: Vec<Id> = self.dom.iter_tags(table, &[t::TR]).filter(|&tr| self.own_table(tr) == Some(table)).collect();
+        let multi: Vec<Vec<Id>> = rows
+            .iter()
+            .map(|&tr| self.dom.kids(tr).filter(|&c| matches!(self.tg(c), t::TD | t::TH)).collect::<Vec<Id>>())
+            .filter(|r| r.len() >= 2)
+            .collect();
+        let headed = multi.iter().any(|r| r.iter().any(|&c| self.tg(c) == t::TH)) || self.dom.kids(table).any(|x| matches!(self.tg(x), t::THEAD | t::CAPTION));
+        if multi.len() < if headed { 2 } else { 3 } {
+            return HashSet::new();
+        }
+        multi.into_iter().flatten().collect()
+    }
+    /// True for a cell of a data table and for anything inside one: a long value there is not the page's article. A table
+    /// whose other cells are mostly links is a menu beside a text, which is a page layout.
+    fn in_grid(&self, el: Id, grids: &mut std::collections::HashMap<Id, HashSet<Id>>, l: &[[i64; 2]]) -> bool {
+        for a in std::iter::once(el).chain(self.dom.ancestors(el)) {
+            if !matches!(self.tg(a), t::TD | t::TH) {
+                continue;
+            }
+            let Some(table) = self.own_table(a) else { continue };
+            if grids.entry(table).or_insert_with(|| self.data_grid(table)).contains(&a) {
+                let n = l[table as usize][0] - l[a as usize][0];
+                let lk = l[table as usize][1] - l[a as usize][1];
+                if 2 * lk <= n {
+                    return true;
+                }
+            }
+        }
+        false
+    }
     pub fn main_content(&mut self, body: Id) -> R<Option<Id>> {
         let mut tl = std::time::Instant::now();
         let l = self.subtree_raw(body);
@@ -242,6 +274,7 @@ impl Rd {
         let page_txt = (total - tlk).max(1);
         let mut best: Option<Id> = None;
         let mut best_s = 0.0f64;
+        let mut grids = std::collections::HashMap::new();
         let els: Vec<Id> = self.dom.iter_tags(body, &[t::DIV, t::SECTION, t::TD, t::ARTICLE, t::MAIN]).collect();
         for el in els {
             let tt = l[el as usize][0];
@@ -262,7 +295,7 @@ impl Rd {
             if self.pos(&hint)? {
                 s *= 1.25;
             }
-            if s > best_s {
+            if s > best_s && !(self.on() && self.in_grid(el, &mut grids, &l)) {
                 best = Some(el);
                 best_s = s;
             }
