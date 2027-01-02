@@ -96,16 +96,10 @@ Prepared by the Example Team.
 
 ## 빠른 시작
 
-리눅스와 Python 3.12가 필요합니다. 빠른 속도를 내려면 Rust 1.82 이상([rustup.rs](https://rustup.rs))으로 빌드하세요. `tools/build.sh`는 10~15분쯤 걸리고 경고가 많이 나오지만 문제없습니다. Rust가 없으면 이 줄을 건너뛰어도 되고, 결과는 같고 속도만 느려집니다.
-
-빌드는 `native_rs/`에 든 실행 프로파일(PGO)로 최적화되어 눈에 띄게 빨라집니다. 프로파일에는 함수 이름과 실행 횟수만 들어 있고, x86-64 리눅스의 rustc 1.100.1에만 맞습니다. 다른 컴파일러라면 `tools/build.sh`가 알려 주고 프로파일 없이 빌드하며 결과는 같습니다. `ATPARSER_PGO=0`으로 끌 수 있습니다.
+한 줄이면 설치됩니다. Rust를 깔거나 빌드할 필요가 없습니다. 빠른 Rust 코어가 미리 빌드되어 들어 있습니다. 64비트 리눅스(x86-64, 우분투 22.04·데비안 12·RHEL 9 이상)와 Python 3.12에서 쓸 수 있습니다.
 
 ```sh
-git clone https://github.com/atdev-company/AtParser && cd AtParser
-python -m venv .venv && . .venv/bin/activate
-rustup toolchain install 1.100.1 --profile minimal   # 속도 프로파일을 만든 컴파일러
-tools/build.sh
-pip install .
+pip install https://github.com/atdev-company/AtParser/releases/download/v0.1.0/atparser-0.1.0-cp312-cp312-manylinux_2_34_x86_64.whl
 ```
 
 ```sh
@@ -119,6 +113,25 @@ print(to_markdown("report.docx"))
 ```
 
 명령어를 쓰면 `out/`에 마크다운 파일과 JSON 파일이 만들어집니다. 다른 옵션은 `atparser --help`로 볼 수 있습니다. 메일의 보낸 사람, 받는 사람 표시는 기본이 한국어이고, `ATPARSER_MAIL_LABELS=auto`로 두면 메일 언어를 따릅니다. 테스트는 `pip install openpyxl python-pptx && python -m unittest discover -s tests`로 돌립니다(약 4분).
+
+<details>
+<summary><b>직접 빌드하기</b></summary>
+
+리눅스, Python 3.12, Rust 1.82 이상([rustup.rs](https://rustup.rs))이 필요합니다. `tools/build.sh`는 10~15분쯤 걸리고 경고가 많이 나오지만 문제없습니다. Rust가 없으면 빌드 줄 두 개를 건너뛰어도 되고, 결과는 같고 속도만 느려집니다.
+
+```sh
+git clone https://github.com/atdev-company/AtParser && cd AtParser
+python -m venv .venv && . .venv/bin/activate
+rustup toolchain install 1.100.1 --profile minimal   # the compiler the speed profile was made with
+tools/build.sh
+pip install .
+```
+
+빌드는 `native_rs/`에 든 실행 프로파일(PGO)로 최적화되어 눈에 띄게 빨라집니다. 프로파일에는 함수 이름과 실행 횟수만 들어 있고, x86-64 리눅스의 rustc 1.100.1에만 맞습니다. 다른 컴파일러라면 `tools/build.sh`가 알려 주고 프로파일 없이 빌드하며 결과는 같습니다. `ATPARSER_PGO=0`으로 끌 수 있습니다.
+
+</details>
+
+윈도우와 맥은 아직 지원하지 않습니다. 윈도우에서는 WSL로 쓸 수 있습니다.
 
 ## AtParser + AtOCR
 
